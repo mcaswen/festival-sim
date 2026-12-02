@@ -18,6 +18,7 @@ namespace FestivalSIM.Build.EditorTools
         const string BuildInfoFileName = "build_info.txt";
         const string HandbookFileName = "HANDBOOK.txt";
         const string HandbookSourcePath = "docs/manuals/vr_test_handbook.md";
+        const string DebugDirectorySuffix = "-debug";
 
         /// <summary>
         /// 批处理入口：-executeMethod FestivalSIM.Build.EditorTools.BuildCommands.BuildTemplateDemo
@@ -48,11 +49,15 @@ namespace FestivalSIM.Build.EditorTools
 
             string projectRoot = Directory.GetParent(Application.dataPath).FullName;
             string outputDirectory = Path.Combine(projectRoot, "Builds", profile.Name);
+            string debugDirectory = outputDirectory + DebugDirectorySuffix;
 
-            // 整个删掉上一次的产物，免得旧文件混进新包；只删 Builds/ 下这个构建名的目录
-            if (Directory.Exists(outputDirectory))
+            // 整个删掉上一次的产物，免得旧文件混进新包；只删 Builds/ 下这个构建名的两个目录
+            foreach (string directory in new[] { outputDirectory, debugDirectory })
             {
-                Directory.Delete(outputDirectory, true);
+                if (Directory.Exists(directory))
+                {
+                    Directory.Delete(directory, true);
+                }
             }
 
             BuildPlayerOptions options = new BuildPlayerOptions
@@ -88,9 +93,29 @@ namespace FestivalSIM.Build.EditorTools
                 return false;
             }
 
+            MoveDebugFolders(outputDirectory, debugDirectory);
             WriteBuildInfo(outputDirectory, profile, projectRoot);
             CopyHandbook(outputDirectory, projectRoot);
             return true;
+        }
+
+        // IL2CPP 和 Burst 会在包旁边生成调试用的目录（名字带 DoNotShip、DontShip），占几百 MB
+        // 移到 Builds/<构建名>-debug/，包目录可以整个拷给测试人员
+        static void MoveDebugFolders(string outputDirectory, string debugDirectory)
+        {
+            foreach (string directory in Directory.GetDirectories(outputDirectory))
+            {
+                string name = Path.GetFileName(directory);
+                bool isDebugOnly = name.EndsWith("_DoNotShip", StringComparison.Ordinal)
+                    || name.EndsWith("_ButDontShipItWithYourGame", StringComparison.Ordinal);
+                if (!isDebugOnly)
+                {
+                    continue;
+                }
+
+                Directory.CreateDirectory(debugDirectory);
+                Directory.Move(directory, Path.Combine(debugDirectory, name));
+            }
         }
 
         static void RunBatch(BuildProfile profile)
