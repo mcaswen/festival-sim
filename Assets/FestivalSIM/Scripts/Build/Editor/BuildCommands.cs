@@ -34,7 +34,15 @@ namespace FestivalSIM.Build.EditorTools
         {
             if (!OpenXRSetup.IsViveProfileEnabled())
             {
-                Debug.LogError("[BuildCommands] Windows 平台没有启用 HTC Vive 交互配置，先运行 OpenXRSetup.EnsureViveProfileBatch");
+                Debug.LogError("[BuildCommands] Windows 平台没有启用 HTC Vive 交互配置，先运行 OpenXRSetup.RepairSettingsBatch");
+                return false;
+            }
+
+            // 设置文件里有重复的功能对象时，OpenXR 打包会随机挑一个，启用状态没法保证
+            int duplicateGroups = OpenXRSetup.CountDuplicateFeatureGroups();
+            if (duplicateGroups > 0)
+            {
+                Debug.LogError("[BuildCommands] OpenXR 设置里有 " + duplicateGroups + " 组重复的功能对象，先运行 OpenXRSetup.RepairSettingsBatch");
                 return false;
             }
 
