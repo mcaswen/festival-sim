@@ -9,11 +9,12 @@ namespace FestivalSIM.Build.EditorTools
     public sealed class BuildProfile
     {
         /// <summary>
-        /// 只含模板示例场景的包，用来验证打包流程和 VR 机器上的 OpenXR 运行
+        /// 只含模板 BasicScene（XR Origin、地面、灯光）的包，用来验证打包流程和 VR 机器上的 OpenXR 运行
+        /// 不用 SampleScene：它带烘焙光照，批处理打包时 GPU 光照合成在开发机上崩溃
         /// </summary>
         public static readonly BuildProfile TemplateDemo = new BuildProfile(
             "TemplateDemo",
-            new[] { "Assets/Scenes/SampleScene.unity" },
+            new[] { "Assets/Scenes/BasicScene.unity" },
             BuildOptions.None);
 
         public BuildProfile(string name, string[] scenes, BuildOptions options)
