@@ -47,3 +47,13 @@ crashlytics-build.properties
 /[Aa]ssets/[Aa]ddressable[Aa]ssets[Dd]ata/*/*.bin*
 /[Aa]ssets/[Ss]treamingAssets/aa.meta
 /[Aa]ssets/[Ss]treamingAssets/aa/*
+
+# 本机工作流规范：以 VPS 上的版本为准，不进仓库；Windows 主项目里是从 VPS 同步过去的副本
+/AGENTS.md
+/CLAUDE.local.md
+/.claude/
+/docs/standards/development_guidelines.md
+/docs/plans/plan_guideline.md
+/docs/codebase/codebase_guideline.md
+/docs/reviews/review_guideline.md
+/docs/reports/report_guideline.md
