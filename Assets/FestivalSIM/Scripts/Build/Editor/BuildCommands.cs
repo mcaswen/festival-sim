@@ -73,6 +73,13 @@ namespace FestivalSIM.Build.EditorTools
                 return false;
             }
 
+            // OpenXR 的打包预处理会按功能类型重新挑选设置里的功能对象，打完再查一次
+            if (!OpenXRSetup.IsViveProfileEnabled())
+            {
+                Debug.LogError("[BuildCommands] 打包后 Windows 平台的 HTC Vive 交互配置变成了未启用，这个包不能用");
+                return false;
+            }
+
             WriteBuildInfo(outputDirectory, profile, projectRoot);
             CopyHandbook(outputDirectory, projectRoot);
             return true;
