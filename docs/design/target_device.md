@@ -26,7 +26,7 @@
 
 2026-12-02 Agent 查过开发用的 Windows 电脑：设备列表里没有 HTC 或 VIVE 设备，常见位置也没装 Steam。用户说明，头显接在另一台可用的机器上，那台机器用 SteamVR。
 
-Unity 打包后的程序经 OpenXR 运行，在那台机器上走 SteamVR 的 OpenXR 运行时。项目的 OpenXR 设置里，Windows 平台已经启用 HTC Vive 手柄的交互配置（2026-12-02 查 `Assets/XR/Settings`）。
+Unity 打包后的程序经 OpenXR 运行，在那台机器上走 SteamVR 的 OpenXR 运行时。项目的 OpenXR 设置里，Windows 平台实际生效的那份设置**没有**启用 HTC Vive 手柄的交互配置（2026-12-02 审查发现，主会话复核属实；设置文件里一份没被引用的旧设置启用了它，之前按名字搜索时看错了）。启用它是打包规划阶段 1 的工作，见 `docs/plans/foundation/build_recording/`。
 
 ## 3. 完整规格
 
