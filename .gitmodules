@@ -1,0 +1,3 @@
+[submodule "external/ReGS"]
+	path = external/ReGS
+	url = https://github.com/HarukiYqM/Reference-based-Scene-Stylization
