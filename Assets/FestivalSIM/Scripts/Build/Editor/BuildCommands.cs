@@ -1,0 +1,164 @@
+using System;
+using System.Globalization;
+using System.IO;
+using System.Text;
+using UnityEditor;
+using UnityEditor.Build.Reporting;
+using UnityEngine;
+
+namespace FestivalSIM.Build.EditorTools
+{
+    /// <summary>
+    /// 打包的批处理入口：检查 OpenXR 设置，按打包配置打 Windows 64 位包，写附带文件
+    /// 产物在项目根的 Builds/&lt;构建名&gt;/，可执行文件统一叫 FestivalSIM.exe
+    /// </summary>
+    public static class BuildCommands
+    {
+        const string ExecutableName = "FestivalSIM.exe";
+        const string BuildInfoFileName = "build_info.txt";
+        const string HandbookFileName = "HANDBOOK.txt";
+        const string HandbookSourcePath = "docs/manuals/vr_test_handbook.md";
+
+        /// <summary>
+        /// 批处理入口：-executeMethod FestivalSIM.Build.EditorTools.BuildCommands.BuildTemplateDemo
+        /// </summary>
+        public static void BuildTemplateDemo()
+        {
+            RunBatch(BuildProfile.TemplateDemo);
+        }
+
+        /// <summary>
+        /// 按打包配置打包；OpenXR 设置不对、打包失败或附带文件写不出时返回 false，原因写进日志
+        /// </summary>
+        public static bool Build(BuildProfile profile)
+        {
+            if (!OpenXRSetup.IsViveProfileEnabled())
+            {
+                Debug.LogError("[BuildCommands] Windows 平台没有启用 HTC Vive 交互配置，先运行 OpenXRSetup.EnsureViveProfileBatch");
+                return false;
+            }
+
+            string projectRoot = Directory.GetParent(Application.dataPath).FullName;
+            string outputDirectory = Path.Combine(projectRoot, "Builds", profile.Name);
+
+            // 整个删掉上一次的产物，免得旧文件混进新包；只删 Builds/ 下这个构建名的目录
+            if (Directory.Exists(outputDirectory))
+            {
+                Directory.Delete(outputDirectory, true);
+            }
+
+            BuildPlayerOptions options = new BuildPlayerOptions
+            {
+                scenes = profile.Scenes,
+                locationPathName = Path.Combine(outputDirectory, ExecutableName),
+                target = BuildTarget.StandaloneWindows64,
+                targetGroup = BuildTargetGroup.Standalone,
+                options = profile.Options,
+            };
+
+            BuildReport report = BuildPipeline.BuildPlayer(options);
+            BuildSummary summary = report.summary;
+            Debug.Log(string.Format(
+                CultureInfo.InvariantCulture,
+                "[BuildCommands] {0}：结果 {1}，耗时 {2:F0} 秒，大小 {3} 字节，错误 {4} 个，警告 {5} 个",
+                profile.Name,
+                summary.result,
+                summary.totalTime.TotalSeconds,
+                summary.totalSize,
+                summary.totalErrors,
+                summary.totalWarnings));
+
+            if (summary.result != BuildResult.Succeeded)
+            {
+                return false;
+            }
+
+            WriteBuildInfo(outputDirectory, profile, projectRoot);
+            CopyHandbook(outputDirectory, projectRoot);
+            return true;
+        }
+
+        static void RunBatch(BuildProfile profile)
+        {
+            int exitCode = 1;
+            try
+            {
+                if (Build(profile))
+                {
+                    exitCode = 0;
+                }
+            }
+            catch (Exception exception)
+            {
+                Debug.LogException(exception);
+            }
+            finally
+            {
+                EditorApplication.Exit(exitCode);
+            }
+        }
+
+        static void WriteBuildInfo(string outputDirectory, BuildProfile profile, string projectRoot)
+        {
+            StringBuilder text = new StringBuilder();
+            text.AppendLine("build=" + profile.Name);
+            text.AppendLine("commit=" + ReadHeadCommit(projectRoot));
+            text.AppendLine("built_at=" + DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss zzz", CultureInfo.InvariantCulture));
+            text.AppendLine("unity=" + Application.unityVersion);
+            File.WriteAllText(Path.Combine(outputDirectory, BuildInfoFileName), text.ToString(), new UTF8Encoding(false));
+        }
+
+        // 直接读 .git 下的文件，不在 Unity 里起 git 进程；读不到时写 unknown，不让打包失败
+        static string ReadHeadCommit(string projectRoot)
+        {
+            string gitDirectory = Path.Combine(projectRoot, ".git");
+            string headPath = Path.Combine(gitDirectory, "HEAD");
+            if (!File.Exists(headPath))
+            {
+                return "unknown";
+            }
+
+            string head = File.ReadAllText(headPath).Trim();
+            const string RefPrefix = "ref: ";
+            if (!head.StartsWith(RefPrefix, StringComparison.Ordinal))
+            {
+                return head;
+            }
+
+            string refName = head.Substring(RefPrefix.Length).Trim();
+            string refPath = Path.Combine(gitDirectory, refName.Replace('/', Path.DirectorySeparatorChar));
+            if (File.Exists(refPath))
+            {
+                return File.ReadAllText(refPath).Trim();
+            }
+
+            // 引用被打包进 packed-refs 时，每行是"提交号 引用名"
+            string packedRefsPath = Path.Combine(gitDirectory, "packed-refs");
+            if (File.Exists(packedRefsPath))
+            {
+                foreach (string line in File.ReadAllLines(packedRefsPath))
+                {
+                    if (line.EndsWith(" " + refName, StringComparison.Ordinal))
+                    {
+                        return line.Substring(0, line.IndexOf(' '));
+                    }
+                }
+            }
+
+            return "unknown";
+        }
+
+        // 手册原文是 Markdown；加 BOM 后记事本能按 UTF-8 正确显示中文
+        static void CopyHandbook(string outputDirectory, string projectRoot)
+        {
+            string source = Path.Combine(projectRoot, HandbookSourcePath);
+            if (!File.Exists(source))
+            {
+                throw new FileNotFoundException("找不到测试手册", source);
+            }
+
+            string handbook = File.ReadAllText(source, Encoding.UTF8);
+            File.WriteAllText(Path.Combine(outputDirectory, HandbookFileName), handbook, new UTF8Encoding(true));
+        }
+    }
+}
