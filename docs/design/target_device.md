@@ -24,7 +24,9 @@
 
 - 手柄型号分辨不了：标签上的 VIVE2PR7200 是 2018 版手柄，两代套装都配这一款。
 
-2026-12-02 Agent 查过开发用的 Windows 电脑：设备列表里没有 HTC 或 VIVE 设备，常见位置也没装 Steam。推断：头显接在另一台电脑上，例如 B311 的电脑。
+2026-12-02 Agent 查过开发用的 Windows 电脑：设备列表里没有 HTC 或 VIVE 设备，常见位置也没装 Steam。用户说明，头显接在另一台可用的机器上，那台机器用 SteamVR。
+
+Unity 打包后的程序经 OpenXR 运行，在那台机器上走 SteamVR 的 OpenXR 运行时。项目的 OpenXR 设置里，Windows 平台已经启用 HTC Vive 手柄的交互配置（2026-12-02 查 `Assets/XR/Settings`）。
 
 ## 3. 完整规格
 
