@@ -63,3 +63,7 @@ crashlytics-build.properties
 *.splat
 *.spz
 *.ksplat
+
+# 3DGS 渲染插件导入 Unity 后的数据：整个文件夹连同 .meta 经网盘传，不各自重新导入
+/Assets/FestivalSIM/GaussianSplats/
+/Assets/FestivalSIM/GaussianSplats.meta
