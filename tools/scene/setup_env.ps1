@@ -45,8 +45,9 @@ Invoke-SceneStep -Script $ScriptName -Step 'check-torch' -Action {
 
 if ($ExportLock) {
     Invoke-SceneStep -Script $ScriptName -Step 'export-lock' -Action {
-        $frozen = Get-NativeOutput -FilePath $ScenePython -ArgumentList @('-m', 'pip', 'freeze', '--disable-pip-version-check')
-        $packages = $frozen | Where-Object { $_ -notmatch '^(diff[-_]gaussian[-_]rasterization|simple[-_]knn)\b' } | Sort-Object
+        # pip list 的 freeze 格式对 conda 装的包也写版本号（pip freeze 会写成 conda 构建机上的路径），并且列出 setuptools
+        $frozen = Get-NativeOutput -FilePath $ScenePython -ArgumentList @('-m', 'pip', 'list', '--format=freeze', '--disable-pip-version-check')
+        $packages = $frozen | Where-Object { $_ -notmatch '^(pip|diff[-_]gaussian[-_]rasterization|simple[-_]knn)==' } | Sort-Object
         $header = @(
             ('# 由 setup_env.ps1 -ExportLock 从 regs 环境导出（{0}，Python {1}）' -f (Get-Date -Format 'yyyy-MM-dd'), (Get-NativeOutput -FilePath $ScenePython -ArgumentList @('-c', 'import platform; print(platform.python_version())'))),
             '# 本地编译的 diff_gaussian_rasterization、simple_knn 不在这里，由 prepare_work.ps1 编译安装',
