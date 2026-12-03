@@ -8,12 +8,23 @@ namespace FestivalSIM.Recording
 {
     /// <summary>
     /// 给操作员的桌面状态（IMGUI，只画在电脑窗口上，不进头显）和头显里给测试者的一行中文提示
+    /// 桌面分三块：顶部是在不在录和上一段检查，底部是设备状态和按键说明，中间留给画面
     /// 只读 GestureRecorder 的状态；文字在状态变化时立即重建，计时和电平每秒刷新 4 次
     /// </summary>
     public sealed class RecorderStatusView : MonoBehaviour
     {
         const double RefreshInterval = 0.25;
-        const int LevelBarLength = 20;
+        const double NoticeSeconds = 6;
+        const int LevelBarLength = 10;
+        const float Margin = 16f;
+        const float Padding = 12f;
+
+        const string Green = "#5CE07A";
+        const string Red = "#FF5A4F";
+        const string Yellow = "#FFD54A";
+        const string Grey = "#AEB6BF";
+
+        const string KeysLine = "按键　R 开始 / 停止录制　　1～9、0 选动作（空闲时）　　空格 标记做完一次　　M 换麦克风　　C 换摄像头";
 
         [SerializeField]
         GestureRecorder _recorder;
@@ -21,16 +32,28 @@ namespace FestivalSIM.Recording
         [SerializeField, Tooltip("头显里给测试者看的一行中文提示；UGUI 文字借用系统字体显示中文")]
         Text _headsetText;
 
-        readonly StringBuilder _builder = new StringBuilder(2048);
-        string _panelText = string.Empty;
+        readonly StringBuilder _builder = new StringBuilder(1024);
+        string _header = string.Empty;
+        string _check = string.Empty;
+        string _details = string.Empty;
+        string _notice = string.Empty;
+        string _devices = string.Empty;
+        string _names = string.Empty;
+        string _labels;
         string _headsetLine = string.Empty;
-        int _panelLines;
         bool _focusWarning;
         int _lastStatusVersion = -1;
         int _lastSaveVersion = -1;
         double _nextRefresh;
-        GUIStyle _style;
+        double _noticeUntil;
+        string _recentNotice = string.Empty;
+
+        GUIStyle _bigStyle;
+        GUIStyle _normalStyle;
+        GUIStyle _smallStyle;
         GUIStyle _warningStyle;
+        GUIStyle _panelStyle;
+        Texture2D _panelTexture;
         int _styleScreenHeight;
 
         void Update()
@@ -43,176 +66,234 @@ namespace FestivalSIM.Recording
             double now = Time.realtimeSinceStartupAsDouble;
             RecorderStatus status = _recorder.Status;
             int saveVersion = _recorder.SaveVersion;
-            bool changed = status.Version != _lastStatusVersion || saveVersion != _lastSaveVersion || _focusWarning == _recorder.Focused;
+            bool statusChanged = status.Version != _lastStatusVersion;
+            bool changed = statusChanged || saveVersion != _lastSaveVersion || _focusWarning == _recorder.Focused;
             if (!changed && now < _nextRefresh)
             {
                 return;
+            }
+
+            if (statusChanged)
+            {
+                _recentNotice = status.Notice ?? string.Empty;
+                _noticeUntil = now + NoticeSeconds;
             }
 
             _lastStatusVersion = status.Version;
             _lastSaveVersion = saveVersion;
             _focusWarning = !_recorder.Focused;
             _nextRefresh = now + RefreshInterval;
-            BuildPanel(status, now);
+            BuildTexts(status, now);
             BuildHeadsetLine(status, now);
+        }
+
+        void OnDestroy()
+        {
+            if (_panelTexture != null)
+            {
+                Destroy(_panelTexture);
+            }
         }
 
         void OnGUI()
         {
-            if (_panelText.Length == 0)
+            if (_header.Length == 0)
             {
                 return;
             }
 
             EnsureStyles();
-            float lineHeight = _style.lineHeight + 2;
-            float top = 10;
+            float width = Screen.width - 2 * Margin;
+            float y = Margin;
             if (_focusWarning)
             {
-                GUI.Label(new Rect(20, top, Screen.width - 40, lineHeight * 2), "窗口没有焦点：按键无效，先用鼠标点一下这个窗口", _warningStyle);
-                top += lineHeight * 2;
+                GUI.Label(new Rect(Margin, y, width, _warningStyle.lineHeight + 4), "窗口没有焦点：按键无效，先用鼠标点一下这个窗口", _warningStyle);
+                y += _warningStyle.lineHeight + 8;
             }
 
-            Rect panel = new Rect(10, top, Screen.width - 20, lineHeight * (_panelLines + 3));
-            GUI.Box(panel, GUIContent.none);
-            GUI.Label(new Rect(panel.x + 10, panel.y + 5, panel.width - 20, panel.height), _panelText, _style);
+            // 顶部：在不在录、上一段检查
+            float topHeight = 2 * Padding + LineHeight(_bigStyle) + LineHeight(_normalStyle) + LineHeight(_smallStyle);
+            Rect top = new Rect(Margin, y, width, topHeight);
+            GUI.Box(top, GUIContent.none, _panelStyle);
+            float lineY = top.y + Padding;
+            lineY = DrawLine(top, lineY, _header, _bigStyle);
+            lineY = DrawLine(top, lineY, _check, _normalStyle);
+            DrawLine(top, lineY, _details, _smallStyle);
+            y += topHeight + 8;
+
+            if (_notice.Length > 0)
+            {
+                Rect notice = new Rect(Margin, y, width, 2 * Padding + LineHeight(_normalStyle));
+                GUI.Box(notice, GUIContent.none, _panelStyle);
+                DrawLine(notice, notice.y + Padding, _notice, _normalStyle);
+            }
+
+            // 底部：设备状态和按键说明
+            float bottomHeight = 2 * Padding + LineHeight(_normalStyle) + 3 * LineHeight(_smallStyle);
+            Rect bottom = new Rect(Margin, Screen.height - Margin - bottomHeight, width, bottomHeight);
+            GUI.Box(bottom, GUIContent.none, _panelStyle);
+            lineY = bottom.y + Padding;
+            lineY = DrawLine(bottom, lineY, _devices, _normalStyle);
+            lineY = DrawLine(bottom, lineY, _names, _smallStyle);
+            lineY = DrawLine(bottom, lineY, _labels, _smallStyle);
+            DrawLine(bottom, lineY, KeysLine, _smallStyle);
         }
 
-        void BuildPanel(RecorderStatus status, double now)
+        void BuildTexts(RecorderStatus status, double now)
+        {
+            _header = BuildHeader(status, now);
+            BuildCheck();
+            _devices = BuildDevices();
+            _names = BuildNames();
+            _notice = BuildNotice(now);
+            if (_labels == null)
+            {
+                _labels = BuildLabels();
+            }
+        }
+
+        string BuildHeader(RecorderStatus status, double now)
         {
             _builder.Clear();
-            if (_recorder.IsPractice)
-            {
-                _builder.Append("【练习模式：不要求头显，录下的数据只用来练习】").AppendLine();
-            }
-
             if (status.IsRecording)
             {
-                _builder.Append("● 正在录制  ").Append(RecorderSession.DescribeLabel(status.Label))
-                    .Append("  ").Append(FormatTime(status.Elapsed(now))).Append(" / ").Append(FormatTime(status.MaxDurationSeconds))
-                    .Append("  已标记 ").Append(status.RepetitionCount).Append(" 次重复").AppendLine();
-                _builder.Append("这一段：").Append(status.TakeName).AppendLine();
+                _builder.Append(Color(Red, "● 正在录制")).Append("　<b>").Append(status.Label.Description).Append("</b>　")
+                    .Append(FormatTime(status.Elapsed(now))).Append(" / ").Append(FormatTime(status.MaxDurationSeconds))
+                    .Append("　已标记 ").Append(status.RepetitionCount).Append(" 次");
             }
             else
             {
-                _builder.Append("○ 空闲  当前标签：").Append(RecorderSession.DescribeLabel(status.Label))
-                    .Append("  本次已录 ").Append(status.CompletedTakes).Append(" 段").AppendLine();
+                _builder.Append(Color(Green, "○ 空闲")).Append("　当前动作：<b>").Append(status.Label.Description).Append("</b>")
+                    .Append("　本次已录 ").Append(status.CompletedTakes).Append(" 段");
             }
 
-            _builder.Append("提示：").Append(status.Notice).AppendLine();
-            _builder.Append("设备：头显 ").Append(YesNo(XrDeviceSampler.HasDevice(0)))
-                .Append("  手部数据 ").Append(YesNo(_recorder.HandsRunning))
-                .Append("  手柄（空手录制不用）左 ").Append(YesNo(XrDeviceSampler.HasDevice(1)))
-                .Append(" 右 ").Append(YesNo(XrDeviceSampler.HasDevice(2))).AppendLine();
-            AppendMicrophone(_recorder.MicrophoneCapture);
-            AppendCamera(_recorder.HeadsetCamera);
-            _builder.Append("保存位置：").Append(_recorder.RecordingsDirectory).Append("（").Append(_recorder.RecordingsSource).Append("）").AppendLine();
-            AppendSaveState();
-            AppendCheck();
-            _builder.Append("标签表：").Append(_recorder.LabelsSource).AppendLine();
-            _builder.AppendLine();
-            _builder.Append("按键：R 开始/停止录制    1～9、0 选动作（只在空闲时）    空格 标记一次重复    M 换麦克风    C 换摄像头").AppendLine();
-            AppendLabelKeys();
+            if (_recorder.IsPractice)
+            {
+                _builder.Append("　<size=").Append(SmallFontSize()).Append('>')
+                    .Append(Color(Yellow, "练习模式（不要求头显，数据只用来练习）")).Append("</size>");
+            }
 
-            _panelText = _builder.ToString();
-            _panelLines = CountLines(_panelText);
+            return _builder.ToString();
         }
 
-        // 只写按键和中文说明，分两行，免得一行太长从一个标签中间折行
-        void AppendLabelKeys()
-        {
-            int count = _recorder.Labels.Entries.Count;
-            int firstLine = (count + 1) / 2;
-            _builder.Append("动作：");
-            for (int i = 0; i < count; i++)
-            {
-                if (i == firstLine)
-                {
-                    _builder.AppendLine().Append("　　　");
-                }
-
-                LabelEntry entry = _recorder.Labels.Entries[i];
-                _builder.Append(entry.Key).Append(' ').Append(entry.Description).Append("　　");
-            }
-
-            _builder.AppendLine();
-        }
-
-        void AppendMicrophone(MicrophoneCapture microphone)
-        {
-            _builder.Append("麦克风：").Append(microphone.Status);
-            if (microphone.IsAvailable && !float.IsNaN(microphone.Rms))
-            {
-                int filled = Mathf.Clamp(Mathf.RoundToInt(Mathf.Sqrt(microphone.Rms) * LevelBarLength), 0, LevelBarLength);
-                _builder.Append("  电平 [").Append('|', filled).Append('.', LevelBarLength - filled).Append(']');
-            }
-
-            _builder.AppendLine();
-        }
-
-        void AppendCamera(HeadsetCameraCapture camera)
-        {
-            _builder.Append("摄像头：").Append(camera.Status);
-            if (camera.IsAvailable)
-            {
-                _builder.Append("  ").Append(camera.Width).Append('x').Append(camera.Height)
-                    .Append("  每秒 ").Append(camera.MeasuredFps.ToString("0.0", CultureInfo.InvariantCulture)).Append(" 张");
-            }
-
-            _builder.AppendLine();
-        }
-
-        void AppendSaveState()
-        {
-            _builder.Append("保存：");
-            int pending = _recorder.PendingSaves;
-            string error = _recorder.LastSaveError;
-            string saved = _recorder.LastSavedFolder;
-            if (pending > 0)
-            {
-                _builder.Append("正在保存 ").Append(pending).Append(" 段  ");
-            }
-
-            if (error != null)
-            {
-                _builder.Append("出错：").Append(error);
-            }
-            else if (saved != null)
-            {
-                _builder.Append("上一段已保存 ").Append(System.IO.Path.GetFileName(saved));
-            }
-            else if (pending == 0)
-            {
-                _builder.Append("还没有录过");
-            }
-
-            _builder.AppendLine();
-        }
-
-        void AppendCheck()
+        void BuildCheck()
         {
             TakeCheck check = _recorder.LastCheck;
+            int pending = _recorder.PendingSaves;
+            _builder.Clear();
+            if (pending > 0)
+            {
+                _builder.Append(Color(Yellow, "正在保存 " + pending + " 段……")).Append("　");
+            }
+
             if (check == null)
             {
+                _builder.Append(Color(Grey, "上一段：还没有录过"));
+                _check = _builder.ToString();
+                _details = string.Empty;
                 return;
             }
 
-            _builder.Append("上一段检查（").Append(_recorder.LastCheckTake).Append("）：");
             if (check.Passed)
             {
-                _builder.Append("合格");
+                _builder.Append(Color(Green, "✔ 上一段合格"));
                 if (check.Notes.Count > 0)
                 {
-                    _builder.Append("（注意：").Append(string.Join("；", check.Notes)).Append("）");
+                    _builder.Append("　").Append(Color(Yellow, "注意：" + string.Join("；", check.Notes)));
                 }
             }
             else
             {
-                _builder.Append("不合格——").Append(string.Join("；", check.Problems));
+                _builder.Append(Color(Red, "✘ 上一段不合格：" + string.Join("；", check.Problems)));
             }
 
-            _builder.AppendLine();
-            _builder.Append("　　").Append(check.Details).AppendLine();
+            _builder.Append("　").Append(Color(Grey, _recorder.LastCheckTake));
+            _check = _builder.ToString();
+            _details = Color(Grey, check.Details);
+        }
+
+        string BuildDevices()
+        {
+            MicrophoneCapture microphone = _recorder.MicrophoneCapture;
+            HeadsetCameraCapture headsetCamera = _recorder.HeadsetCamera;
+            _builder.Clear();
+            _builder.Append("头显 ").Append(Mark(XrDeviceSampler.HasDevice(0)));
+            _builder.Append("　　手部关节 ").Append(Mark(_recorder.HandsRunning));
+            _builder.Append("　　麦克风 ").Append(Mark(microphone.IsAvailable));
+            if (microphone.IsAvailable && !float.IsNaN(microphone.Rms))
+            {
+                int filled = Mathf.Clamp(Mathf.RoundToInt(Mathf.Sqrt(microphone.Rms) * LevelBarLength), 0, LevelBarLength);
+                _builder.Append(' ').Append(Color(Green, new string('■', filled))).Append(Color(Grey, new string('□', LevelBarLength - filled)));
+            }
+
+            _builder.Append("　　摄像头 ").Append(Mark(headsetCamera.IsAvailable));
+            if (headsetCamera.IsAvailable)
+            {
+                _builder.Append(' ').Append(headsetCamera.MeasuredFps.ToString("0.0", CultureInfo.InvariantCulture)).Append(" 张/秒");
+            }
+            else
+            {
+                _builder.Append(Color(Grey, "（按 C 换）"));
+            }
+
+            return _builder.ToString();
+        }
+
+        string BuildNames()
+        {
+            _builder.Clear();
+            _builder.Append("麦克风：").Append(_recorder.MicrophoneCapture.Status);
+            _builder.Append("　　摄像头：").Append(_recorder.HeadsetCamera.Status);
+            _builder.Append("　　保存到：");
+            if (_recorder.RecordingsSource == "程序旁边")
+            {
+                _builder.Append("程序旁边的 Recordings 文件夹");
+            }
+            else
+            {
+                _builder.Append(_recorder.RecordingsDirectory).Append("（").Append(_recorder.RecordingsSource).Append("）");
+            }
+
+            if (_recorder.LabelsSource == LabelTable.FileName)
+            {
+                _builder.Append("　　标签表：labels.csv");
+            }
+
+            return Color(Grey, _builder.ToString());
+        }
+
+        // 保存出错、标签表有错一直显示；其他提示（例如"开始不了"）出现后显示几秒
+        string BuildNotice(double now)
+        {
+            string error = _recorder.LastSaveError;
+            if (error != null)
+            {
+                return Color(Red, "保存出错：" + error);
+            }
+
+            if (_recorder.LabelsSource.StartsWith(LabelTable.FileName + " 有错", System.StringComparison.Ordinal))
+            {
+                return Color(Red, _recorder.LabelsSource);
+            }
+
+            if (now < _noticeUntil && _recentNotice.Length > 0)
+            {
+                return Color(Yellow, _recentNotice);
+            }
+
+            return string.Empty;
+        }
+
+        string BuildLabels()
+        {
+            _builder.Clear();
+            _builder.Append("动作");
+            foreach (LabelEntry entry in _recorder.Labels.Entries)
+            {
+                _builder.Append("　　").Append(entry.Key).Append(' ').Append(entry.Description);
+            }
+
+            return _builder.ToString();
         }
 
         void BuildHeadsetLine(RecorderStatus status, double now)
@@ -241,53 +322,82 @@ namespace FestivalSIM.Recording
             }
         }
 
+        static float DrawLine(Rect panel, float y, string text, GUIStyle style)
+        {
+            float height = LineHeight(style);
+            GUI.Label(new Rect(panel.x + Padding, y, panel.width - 2 * Padding, height), text, style);
+            return y + height;
+        }
+
+        static float LineHeight(GUIStyle style)
+        {
+            return style.lineHeight + 6;
+        }
+
         void EnsureStyles()
         {
-            if (_style != null && _styleScreenHeight == Screen.height)
+            if (_bigStyle != null && _styleScreenHeight == Screen.height)
             {
                 return;
             }
 
             _styleScreenHeight = Screen.height;
-            int fontSize = Mathf.Max(14, Screen.height / 48);
-            _style = new GUIStyle(GUI.skin.label)
+            _bigStyle = CreateStyle(FontSize(26, 20), FontStyle.Normal, UnityEngine.Color.white);
+            _normalStyle = CreateStyle(FontSize(40, 15), FontStyle.Normal, UnityEngine.Color.white);
+            _smallStyle = CreateStyle(SmallFontSize(), FontStyle.Normal, UnityEngine.Color.white);
+            _warningStyle = CreateStyle(FontSize(32, 18), FontStyle.Bold, new UnityEngine.Color(1f, 0.35f, 0.3f));
+
+            if (_panelTexture == null)
             {
-                fontSize = fontSize,
-                wordWrap = true,
-                richText = false,
-            };
-            _style.normal.textColor = Color.white;
-            _warningStyle = new GUIStyle(_style)
-            {
-                fontSize = fontSize + 6,
-                fontStyle = FontStyle.Bold,
-            };
-            _warningStyle.normal.textColor = new Color(1f, 0.35f, 0.3f);
+                _panelTexture = new Texture2D(1, 1);
+                _panelTexture.SetPixel(0, 0, new UnityEngine.Color(0.08f, 0.09f, 0.11f, 0.78f));
+                _panelTexture.Apply();
+            }
+
+            _panelStyle = new GUIStyle();
+            _panelStyle.normal.background = _panelTexture;
         }
 
-        static string YesNo(bool value)
+        // 字号按窗口高度缩放：大字约 1/26、正文 1/40、小字 1/56，窗口太小时有下限
+        static int FontSize(int divisor, int minimum)
         {
-            return value ? "有" : "没有";
+            return Mathf.Max(minimum, Mathf.Max(480, Screen.height) / divisor);
+        }
+
+        static int SmallFontSize()
+        {
+            return FontSize(56, 12);
+        }
+
+        // 只在 OnGUI 里调用：GUI.skin 在 OnGUI 外不能用
+        static GUIStyle CreateStyle(int fontSize, FontStyle fontStyle, UnityEngine.Color color)
+        {
+            GUIStyle style = new GUIStyle(GUI.skin.label)
+            {
+                fontSize = fontSize,
+                fontStyle = fontStyle,
+                richText = true,
+                wordWrap = false,
+                clipping = TextClipping.Clip,
+            };
+            style.normal.textColor = color;
+            return style;
+        }
+
+        static string Color(string hex, string text)
+        {
+            return "<color=" + hex + ">" + text + "</color>";
+        }
+
+        static string Mark(bool ok)
+        {
+            return ok ? Color(Green, "✔") : Color(Red, "✘");
         }
 
         static string FormatTime(double seconds)
         {
             int total = Mathf.Max(0, (int)seconds);
             return (total / 60).ToString(CultureInfo.InvariantCulture) + ":" + (total % 60).ToString("00", CultureInfo.InvariantCulture);
-        }
-
-        static int CountLines(string text)
-        {
-            int lines = 1;
-            foreach (char c in text)
-            {
-                if (c == '\n')
-                {
-                    lines++;
-                }
-            }
-
-            return lines;
         }
     }
 }
