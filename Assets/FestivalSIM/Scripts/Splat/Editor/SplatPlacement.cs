@@ -163,16 +163,16 @@ namespace FestivalSIM.Splat.EditorTools
         }
 
         /// <summary>
-        /// 转正、按焦点深度缩放到 targetDistance 米，焦点放到 focusTarget
+        /// 转正、按焦点深度缩放到 targetDistance 米，焦点放到 focusTarget；转正后再绕竖直轴转 facingYaw 度（0 是朝 +Z）
         /// </summary>
-        public static Placement Compute(ViewFrame frame, float focusDepth, Vector3 focusTarget, float targetDistance)
+        public static Placement Compute(ViewFrame frame, float focusDepth, Vector3 focusTarget, float targetDistance, float facingYaw)
         {
             if (focusDepth <= 0f)
             {
                 throw new ArgumentException("焦点深度要大于 0：" + focusDepth);
             }
 
-            Quaternion rotation = Quaternion.Inverse(Quaternion.LookRotation(frame.Forward, frame.Up));
+            Quaternion rotation = Quaternion.Euler(0f, facingYaw, 0f) * Quaternion.Inverse(Quaternion.LookRotation(frame.Forward, frame.Up));
             float scale = targetDistance / focusDepth;
             Vector3 focus = frame.Position + frame.Forward * focusDepth;
             return new Placement

@@ -14,7 +14,7 @@ using Object = UnityEngine.Object;
 namespace FestivalSIM.Splat.EditorTools
 {
     /// <summary>
-    /// 生成查看场景 Scenes/Dev/SplatViewer.unity：XR Origin（不能移动）和并排的两朵花（风格化前 Flower、风格化后 FlowerBlue）
+    /// 生成查看场景 Scenes/Dev/SplatViewer.unity：XR Origin（不能移动）和一前一后两朵花（风格化前 Flower 在前，风格化后 FlowerBlue 在身后）
     /// 两朵花用同一组训练相机，摆放按 Flower 算一次；工具是场景的来源，出错时改这里重新生成
     /// 要先用 SplatImportCommand 导入两朵花，Flower 带上 cameras.json
     /// </summary>
@@ -23,9 +23,10 @@ namespace FestivalSIM.Splat.EditorTools
         public const string ScenePath = "Assets/FestivalSIM/Scenes/Dev/SplatViewer.unity";
         public const string ReferenceSplat = "Flower";
 
-        // 并排摆放：焦点在站立的人眼前方 0.9 米、略低处，左右各偏 0.35 米
+        // 每份 3DGS 都是整片场景，并排会互相穿插；所以一前一后摆，焦点都在人眼前方 0.9 米、略低处，转身看另一朵
         public static readonly string[] SplatNames = { "Flower", "FlowerBlue" };
-        static readonly Vector3[] FocusTargets = { new Vector3(-0.35f, 1.3f, 0.9f), new Vector3(0.35f, 1.3f, 0.9f) };
+        static readonly Vector3[] FocusTargets = { new Vector3(0f, 1.3f, 0.9f), new Vector3(0f, 1.3f, -0.9f) };
+        static readonly float[] FacingYaws = { 0f, 180f };
 
         // 平均相机到焦点的距离缩放成 0.8 米；焦点取正前方 10 度以内、不透明度不低于 0.5 的高斯
         const float TargetDistance = 0.8f;
@@ -80,7 +81,7 @@ namespace FestivalSIM.Splat.EditorTools
                     throw new InvalidOperationException("没有导入 " + SplatNames[i] + "；先运行 SplatImportCommand.ImportBatch");
                 }
 
-                SplatPlacement.Placement placement = SplatPlacement.Compute(frame, focusDepth, FocusTargets[i], TargetDistance);
+                SplatPlacement.Placement placement = SplatPlacement.Compute(frame, focusDepth, FocusTargets[i], TargetDistance, FacingYaws[i]);
                 CreateSplat(scene, SplatNames[i], asset, placement);
                 Debug.Log("[SplatViewer] " + SplatNames[i] + "：旋转 " + placement.Rotation.eulerAngles + "，缩放 " + placement.Scale + "，位置 " + placement.Position);
             }

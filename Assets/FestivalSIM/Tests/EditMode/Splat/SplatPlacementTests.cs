@@ -105,7 +105,7 @@ namespace FestivalSIM.Tests.EditMode
             };
             Vector3 target = new Vector3(0.35f, 1.3f, 0.9f);
 
-            SplatPlacement.Placement placement = SplatPlacement.Compute(frame, 4f, target, 0.8f);
+            SplatPlacement.Placement placement = SplatPlacement.Compute(frame, 4f, target, 0.8f, 0f);
 
             AssertClose(placement.Rotation * frame.Forward, Vector3.forward);
             AssertClose(placement.Rotation * frame.Up, Vector3.up);
@@ -114,6 +114,19 @@ namespace FestivalSIM.Tests.EditMode
             AssertClose(placement.Position + placement.Rotation * (focus * placement.Scale), target);
             Vector3 camera = placement.Position + placement.Rotation * (frame.Position * placement.Scale);
             AssertClose(camera, target - new Vector3(0f, 0f, 0.8f));
+        }
+
+        [Test]
+        public void Compute_FacingBehind_TurnsForwardToMinusZ()
+        {
+            SplatPlacement.ViewFrame frame = new SplatPlacement.ViewFrame { Position = Vector3.zero, Up = Vector3.up, Forward = Vector3.forward };
+            Vector3 target = new Vector3(0f, 1.3f, -0.9f);
+
+            SplatPlacement.Placement placement = SplatPlacement.Compute(frame, 2f, target, 0.8f, 180f);
+
+            AssertClose(placement.Rotation * frame.Forward, Vector3.back);
+            AssertClose(placement.Rotation * frame.Up, Vector3.up);
+            AssertClose(placement.Position + placement.Rotation * (frame.Forward * 2f * placement.Scale), target);
         }
     }
 }
