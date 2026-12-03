@@ -150,7 +150,7 @@ def main():
     edges[..., 1] = normalized_edges(ref_edges)
     cv2.imwrite(os.path.join(args.ref_dir, 'align_edges.png'), edges)
 
-    # 相位相关求两张边缘图的整体平移，只记录、不作判据：正数表示参考图相对渲染图往右、往下
+    # 相位相关求两张边缘图的整体平移（参考图相对渲染图，正负号照 OpenCV phaseCorrelate 的约定），只记录、不作判据
     window = cv2.createHanningWindow((width, height), cv2.CV_32F)
     (shift_x, shift_y), _ = cv2.phaseCorrelate(ref_edges.astype(np.float32), style_edges.astype(np.float32), window)
 
