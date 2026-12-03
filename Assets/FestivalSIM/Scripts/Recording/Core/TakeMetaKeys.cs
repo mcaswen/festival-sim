@@ -13,6 +13,7 @@ namespace FestivalSIM.Recording.Core
         public const string StartedAt = "started_at";
         public const string StopReason = "stop_reason";
         public const string Duration = "duration";
+        public const string Repetitions = "repetitions";
         public const string SelfTest = "self_test";
         public const string BuildInfo = "build_info";
         public const string ApplicationVersion = "app.unity_version";
@@ -43,11 +44,15 @@ namespace FestivalSIM.Recording.Core
         public const string CameraDevice = "camera.device";
         public const string CameraWidth = "camera.width";
         public const string CameraHeight = "camera.height";
-        public const string CameraRequestedFps = "camera.requested_fps";
+        public const string CameraRequested = "camera.requested";
+        public const string CameraMaxCaptureFps = "camera.max_capture_fps";
+        public const string CameraMeasuredFps = "camera.measured_fps";
+        public const string CameraVerticallyMirrored = "camera.vertically_mirrored";
         public const string CameraJpegQuality = "camera.jpeg_quality";
         public const string CameraAvailable = "camera.available";
         public const string VideoWritten = "video.written";
         public const string VideoDropped = "video.dropped";
+        public const string VideoFailed = "video.failed";
 
         public const string HandsStatus = "hands.status";
 

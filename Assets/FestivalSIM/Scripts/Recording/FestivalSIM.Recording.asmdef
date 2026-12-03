@@ -1,0 +1,20 @@
+{
+    "name": "FestivalSIM.Recording",
+    "rootNamespace": "FestivalSIM.Recording",
+    "references": [
+        "FestivalSIM.Recording.Core",
+        "Unity.InputSystem",
+        "Unity.XR.OpenXR",
+        "Unity.TextMeshPro",
+        "Unity.XR.Hands"
+    ],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": false,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

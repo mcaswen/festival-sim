@@ -5,6 +5,7 @@ using System.Linq;
 using System.Text;
 using System.Text.RegularExpressions;
 using UnityEditor;
+using UnityEditor.XR.OpenXR.Features;
 using UnityEngine;
 using UnityEngine.XR.OpenXR;
 using UnityEngine.XR.OpenXR.Features;
@@ -30,6 +31,15 @@ namespace FestivalSIM.Build.EditorTools
             typeof(MicrosoftMotionControllerProfile),
             typeof(MetaQuestTouchPlusControllerProfile),
         };
+
+        // Windows 平台要启用的非交互配置功能，按功能 ID 找，不引用提供它的包
+        // 手部追踪由 XR Hands 包提供，录制手部关节要用
+        static readonly string[] StandaloneFeatureIds =
+        {
+            HandTrackingFeatureId,
+        };
+
+        public const string HandTrackingFeatureId = "com.unity.openxr.feature.input.handtracking";
 
         // 设置文件里登记了 OpenXR 设置的平台
         static readonly BuildTargetGroup[] ConfiguredGroups =
@@ -158,11 +168,13 @@ namespace FestivalSIM.Build.EditorTools
             }
 
             ApplyStandaloneInteractionProfiles(standalone);
+            ApplyStandaloneFeatures();
 
             EditorUtility.SetDirty(standalone);
             AssetDatabase.SaveAssets();
             Debug.Log("[OpenXRSetup] 删掉了 " + orphans + " 个丢了脚本引用的对象、" + removed + " 个重复或没被引用的对象；Windows 平台启用的交互配置："
-                + string.Join("、", EnabledInteractionProfileNames(standalone)));
+                + string.Join("、", EnabledInteractionProfileNames(standalone))
+                + "；手部追踪 " + (IsStandaloneFeatureEnabled(HandTrackingFeatureId) ? "已启用" : "未启用"));
 
             if (CountOrphanObjects() != 0)
             {
@@ -178,6 +190,15 @@ namespace FestivalSIM.Build.EditorTools
             {
                 throw new InvalidOperationException("整理后 HTC Vive 交互配置仍未启用");
             }
+        }
+
+        /// <summary>
+        /// Windows 平台某个功能是否已启用；没装提供它的包、找不到时为 false
+        /// </summary>
+        public static bool IsStandaloneFeatureEnabled(string featureId)
+        {
+            OpenXRFeature feature = FeatureHelpers.GetFeatureWithIdForBuildTarget(BuildTargetGroup.Standalone, featureId);
+            return feature != null && feature.enabled;
         }
 
         /// <summary>
@@ -285,6 +306,25 @@ namespace FestivalSIM.Build.EditorTools
         static bool IsOrphanDocument(string document)
         {
             return document.StartsWith("--- !u!", StringComparison.Ordinal) && MissingScriptLine.IsMatch(document);
+        }
+
+        static void ApplyStandaloneFeatures()
+        {
+            foreach (string featureId in StandaloneFeatureIds)
+            {
+                OpenXRFeature feature = FeatureHelpers.GetFeatureWithIdForBuildTarget(BuildTargetGroup.Standalone, featureId);
+                if (feature == null)
+                {
+                    Debug.LogWarning("[OpenXRSetup] 找不到功能 " + featureId + "，提供它的包可能没装");
+                    continue;
+                }
+
+                if (!feature.enabled)
+                {
+                    feature.enabled = true;
+                    EditorUtility.SetDirty(feature);
+                }
+            }
         }
 
         static List<OpenXRFeature> LoadFeatureAssets()

@@ -1,0 +1,22 @@
+{
+    "name": "FestivalSIM.Recording.EditorTools",
+    "rootNamespace": "FestivalSIM.Recording.EditorTools",
+    "references": [
+        "FestivalSIM.Recording",
+        "FestivalSIM.Recording.Core",
+        "Unity.XR.CoreUtils",
+        "Unity.XR.Interaction.Toolkit",
+        "Unity.TextMeshPro"
+    ],
+    "includePlatforms": [
+        "Editor"
+    ],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": false,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

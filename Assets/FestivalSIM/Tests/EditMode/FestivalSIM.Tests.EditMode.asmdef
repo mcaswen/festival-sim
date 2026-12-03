@@ -4,7 +4,8 @@
     "references": [
         "UnityEngine.TestRunner",
         "UnityEditor.TestRunner",
-        "FestivalSIM.Recording.Core"
+        "FestivalSIM.Recording.Core",
+        "FestivalSIM.Recording"
     ],
     "includePlatforms": [
         "Editor"

@@ -29,10 +29,27 @@ namespace FestivalSIM.Build.EditorTools
         }
 
         /// <summary>
+        /// 批处理入口：-executeMethod FestivalSIM.Build.EditorTools.BuildCommands.BuildGestureRecorder
+        /// </summary>
+        public static void BuildGestureRecorder()
+        {
+            RunBatch(BuildProfile.GestureRecorder);
+        }
+
+        /// <summary>
         /// 按打包配置打包；OpenXR 设置不对、打包失败或附带文件写不出时返回 false，原因写进日志
         /// </summary>
         public static bool Build(BuildProfile profile)
         {
+            foreach (string scene in profile.Scenes)
+            {
+                if (AssetDatabase.LoadAssetAtPath<SceneAsset>(scene) == null)
+                {
+                    Debug.LogError("[BuildCommands] 找不到场景 " + scene + "；由工具生成的场景要先运行生成工具");
+                    return false;
+                }
+            }
+
             if (!OpenXRSetup.IsViveProfileEnabled())
             {
                 Debug.LogError("[BuildCommands] Windows 平台没有启用 HTC Vive 交互配置，先运行 OpenXRSetup.RepairSettingsBatch");

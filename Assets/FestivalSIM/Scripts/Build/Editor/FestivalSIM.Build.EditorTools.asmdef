@@ -2,7 +2,8 @@
     "name": "FestivalSIM.Build.EditorTools",
     "rootNamespace": "FestivalSIM.Build.EditorTools",
     "references": [
-        "Unity.XR.OpenXR"
+        "Unity.XR.OpenXR",
+        "Unity.XR.OpenXR.Editor"
     ],
     "includePlatforms": [
         "Editor"
