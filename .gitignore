@@ -53,10 +53,12 @@ crashlytics-build.properties
 /CLAUDE.local.md
 /.claude/
 /docs/standards/development_guidelines.md
-/docs/plans/plan_guideline.md
-/docs/codebase/codebase_guideline.md
-/docs/reviews/review_guideline.md
-/docs/reports/report_guideline.md
+
+# 开发过程文档（规划、代码事实、审查、报告）：给开发自己看，不进仓库；以 VPS 上的版本为准，同步到 Windows 主项目
+/docs/plans/
+/docs/codebase/
+/docs/reviews/
+/docs/reports/
 
 # 3DGS 场景数据太大，不进仓库（训练照片也放仓库外）：常见的高斯场景格式
 *.ply
