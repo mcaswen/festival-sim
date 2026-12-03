@@ -5,7 +5,7 @@
         "FestivalSIM.Recording.Core",
         "Unity.InputSystem",
         "Unity.XR.OpenXR",
-        "Unity.TextMeshPro",
+        "UnityEngine.UI",
         "Unity.XR.Hands"
     ],
     "includePlatforms": [],

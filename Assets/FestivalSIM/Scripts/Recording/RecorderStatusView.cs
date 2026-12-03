@@ -1,13 +1,13 @@
 using System.Globalization;
 using System.Text;
 using FestivalSIM.Recording.Core;
-using TMPro;
 using UnityEngine;
+using UnityEngine.UI;
 
 namespace FestivalSIM.Recording
 {
     /// <summary>
-    /// 给操作员的桌面状态（IMGUI，只画在电脑窗口上，不进头显）和头显里给测试者的一行英文提示
+    /// 给操作员的桌面状态（IMGUI，只画在电脑窗口上，不进头显）和头显里给测试者的一行中文提示
     /// 只读 GestureRecorder 的状态；文字在状态变化时立即重建，计时和电平每秒刷新 4 次
     /// </summary>
     public sealed class RecorderStatusView : MonoBehaviour
@@ -18,8 +18,8 @@ namespace FestivalSIM.Recording
         [SerializeField]
         GestureRecorder _recorder;
 
-        [SerializeField, Tooltip("头显里给测试者看的一行英文提示，TextMeshPro 自带字体没有中文")]
-        TextMeshPro _headsetText;
+        [SerializeField, Tooltip("头显里给测试者看的一行中文提示；UGUI 文字借用系统字体显示中文")]
+        Text _headsetText;
 
         readonly StringBuilder _builder = new StringBuilder(2048);
         string _panelText = string.Empty;
@@ -96,13 +96,14 @@ namespace FestivalSIM.Recording
 
             _builder.Append("提示：").Append(status.Notice).AppendLine();
             _builder.Append("设备：头显 ").Append(YesNo(XrDeviceSampler.HasDevice(0)))
-                .Append("  左手柄 ").Append(YesNo(XrDeviceSampler.HasDevice(1)))
-                .Append("  右手柄 ").Append(YesNo(XrDeviceSampler.HasDevice(2)))
-                .Append("  手部数据 ").Append(YesNo(_recorder.HandsRunning)).AppendLine();
+                .Append("  手部数据 ").Append(YesNo(_recorder.HandsRunning))
+                .Append("  手柄（空手录制不用）左 ").Append(YesNo(XrDeviceSampler.HasDevice(1)))
+                .Append(" 右 ").Append(YesNo(XrDeviceSampler.HasDevice(2))).AppendLine();
             AppendMicrophone(_recorder.MicrophoneCapture);
             AppendCamera(_recorder.HeadsetCamera);
             _builder.Append("保存位置：").Append(_recorder.RecordingsDirectory).Append("（").Append(_recorder.RecordingsSource).Append("）").AppendLine();
             AppendSaveState();
+            AppendCheck();
             _builder.Append("标签表：").Append(_recorder.LabelsSource).AppendLine();
             _builder.AppendLine();
             _builder.Append("按键：R 开始/停止录制    1～9、0 选动作（只在空闲时）    空格 标记一次重复    M 换麦克风    C 换摄像头").AppendLine();
@@ -167,6 +168,28 @@ namespace FestivalSIM.Recording
             _builder.AppendLine();
         }
 
+        void AppendCheck()
+        {
+            TakeCheck check = _recorder.LastCheck;
+            if (check == null)
+            {
+                return;
+            }
+
+            _builder.Append("上一段检查（").Append(_recorder.LastCheckTake).Append("）：");
+            if (check.Passed)
+            {
+                _builder.Append("合格");
+            }
+            else
+            {
+                _builder.Append("不合格——").Append(string.Join("；", check.Problems));
+            }
+
+            _builder.AppendLine();
+            _builder.Append("　　").Append(check.Details).AppendLine();
+        }
+
         void BuildHeadsetLine(RecorderStatus status, double now)
         {
             if (_headsetText == null)
@@ -177,19 +200,19 @@ namespace FestivalSIM.Recording
             _builder.Clear();
             if (status.IsRecording)
             {
-                _builder.Append("REC  ").Append(status.Label.Name).Append("  ").Append(FormatTime(status.Elapsed(now)))
-                    .Append("  x").Append(status.RepetitionCount);
+                _builder.Append("录制中　").Append(status.Label.Description).Append("　").Append(FormatTime(status.Elapsed(now)))
+                    .Append("　第 ").Append(status.RepetitionCount + 1).Append(" 次");
             }
             else
             {
-                _builder.Append("READY  ").Append(status.Label.Name);
+                _builder.Append("准备好：").Append(status.Label.Description);
             }
 
             string line = _builder.ToString();
             if (line != _headsetLine)
             {
                 _headsetLine = line;
-                _headsetText.SetText(line);
+                _headsetText.text = line;
             }
         }
 

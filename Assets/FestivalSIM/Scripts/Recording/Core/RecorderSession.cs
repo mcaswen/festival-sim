@@ -5,7 +5,7 @@ using System.Globalization;
 namespace FestivalSIM.Recording.Core
 {
     /// <summary>
-    /// 录制的状态机：空闲与录制中、开始的前提、只能在空闲时做的事、单段时长上限、文件夹命名
+    /// 录制的状态机：空闲与录制中、开始的前提（头显在）、只能在空闲时做的事、单段时长上限、文件夹命名
     /// 运行时把按键、时刻和设备齐不齐交进来，照返回的 RecorderCommand 做事
     /// </summary>
     public sealed class RecorderSession
@@ -26,7 +26,7 @@ namespace FestivalSIM.Recording.Core
         string _notice;
         int _version;
 
-        /// <param name="requireDevices">为 true 时，头显和两只手柄都在才能开始；自检时为 false</param>
+        /// <param name="requireDevices">为 true 时，头显在才能开始；手柄不要求（空手录制）；自检时为 false</param>
         public RecorderSession(LabelTable labels, double maxDurationSeconds, bool requireDevices)
         {
             _labels = labels ?? throw new ArgumentNullException(nameof(labels));
@@ -59,20 +59,16 @@ namespace FestivalSIM.Recording.Core
         /// </summary>
         /// <param name="now">与帧表同一时间轴的秒数</param>
         /// <param name="localTime">本地时间，只用于文件夹名</param>
-        public RecorderCommand PressRecord(double now, DateTime localTime, bool hasHmd, bool hasLeftController, bool hasRightController)
+        public RecorderCommand PressRecord(double now, DateTime localTime, bool hasHmd)
         {
             if (_state == RecorderState.Recording)
             {
                 return StopTake(StopReason.Manual, now);
             }
 
-            if (_requireDevices)
+            if (_requireDevices && !hasHmd)
             {
-                string missing = DescribeMissing(hasHmd, hasLeftController, hasRightController);
-                if (missing != null)
-                {
-                    return Reject("开始不了：没找到" + missing + "，看看 SteamVR 里这些设备是不是都亮着");
-                }
+                return Reject("开始不了：没找到头显，看看 SteamVR 里头显是不是亮着");
             }
 
             int sequence = NextSequence(_label.Name);
@@ -257,27 +253,6 @@ namespace FestivalSIM.Recording.Core
             int next = last + 1;
             _sequenceByLabel[labelName] = next;
             return next;
-        }
-
-        static string DescribeMissing(bool hasHmd, bool hasLeftController, bool hasRightController)
-        {
-            List<string> missing = new List<string>(3);
-            if (!hasHmd)
-            {
-                missing.Add("头显");
-            }
-
-            if (!hasLeftController)
-            {
-                missing.Add("左手柄");
-            }
-
-            if (!hasRightController)
-            {
-                missing.Add("右手柄");
-            }
-
-            return missing.Count == 0 ? null : string.Join("、", missing);
         }
     }
 }

@@ -1,9 +1,11 @@
+using System;
+using System.Collections.Generic;
 using UnityEditor;
 
 namespace FestivalSIM.Build.EditorTools
 {
     /// <summary>
-    /// 一份打包配置：构建名、要打进包的场景和打包选项
+    /// 一份打包配置：构建名、要打进包的场景、打包选项和放在包旁边的附带文件
     /// 项目里全部打包配置都列在这里，BuildCommands 按名字取用
     /// </summary>
     public sealed class BuildProfile
@@ -19,17 +21,25 @@ namespace FestivalSIM.Build.EditorTools
 
         /// <summary>
         /// 手势录制用的包：只含 GestureRecordingSceneBuilder 生成的录制场景，不用 Development Build
+        /// 附带一个用较低摄像头分辨率启动的批处理，摄像头帧率不够时测试人员双击它重开
         /// </summary>
         public static readonly BuildProfile GestureRecorder = new BuildProfile(
             "GestureRecorder",
             new[] { "Assets/FestivalSIM/Scenes/Dev/GestureRecording.unity" },
-            BuildOptions.None);
+            BuildOptions.None,
+            new[]
+            {
+                new KeyValuePair<string, string>(
+                    "LowResCamera.bat",
+                    "@echo off\r\nstart \"\" \"%~dp0FestivalSIM.exe\" -cameraWidth 640 -cameraHeight 480 -cameraFps 30\r\n"),
+            });
 
-        public BuildProfile(string name, string[] scenes, BuildOptions options)
+        public BuildProfile(string name, string[] scenes, BuildOptions options, IReadOnlyList<KeyValuePair<string, string>> extraFiles = null)
         {
             Name = name;
             Scenes = scenes;
             Options = options;
+            ExtraFiles = extraFiles ?? Array.Empty<KeyValuePair<string, string>>();
         }
 
         /// <summary>
@@ -43,5 +53,10 @@ namespace FestivalSIM.Build.EditorTools
         public string[] Scenes { get; }
 
         public BuildOptions Options { get; }
+
+        /// <summary>
+        /// 打包后写在包目录里的文件：文件名和内容（不带 BOM 的 UTF-8）
+        /// </summary>
+        public IReadOnlyList<KeyValuePair<string, string>> ExtraFiles { get; }
     }
 }

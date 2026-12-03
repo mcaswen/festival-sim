@@ -11,16 +11,17 @@ namespace FestivalSIM.Tests.EditMode
         const string Source = "labels.csv";
 
         [Test]
-        public void Default_HasSevenLabelsOnKeysOneToSeven()
+        public void Default_HasTenBareHandLabelsOnEveryKey()
         {
             LabelTable table = LabelTable.CreateDefault();
 
-            Assert.That(table.Entries.Count, Is.EqualTo(7));
+            Assert.That(table.Entries.Count, Is.EqualTo(LabelTable.MaxLabels));
             Assert.That(table.Entries[0].Key, Is.EqualTo("1"));
-            Assert.That(table.Entries[0].Name, Is.EqualTo("wave"));
-            Assert.That(table.Entries[5].Name, Is.EqualTo("barehand"));
-            Assert.That(table.TryFindByKey("4", out LabelEntry blow) && blow.Name == "blow", Is.True);
-            Assert.That(table.TryFindByKey("8", out _), Is.False);
+            Assert.That(table.Entries[0].Name, Is.EqualTo("wave_right"));
+            Assert.That(table.TryFindByKey("4", out LabelEntry left) && left.Name == "wave_left", Is.True);
+            Assert.That(table.TryFindByKey("7", out LabelEntry blow) && blow.Name == "blow", Is.True);
+            Assert.That(table.TryFindByKey("0", out LabelEntry check) && check.Name == "check", Is.True);
+            Assert.That(table.TryFindByKey("x", out _), Is.False);
         }
 
         [Test]
@@ -52,7 +53,7 @@ namespace FestivalSIM.Tests.EditMode
             LabelTable table = LabelTable.LoadOrDefault(path, out bool fromFile);
 
             Assert.That(fromFile, Is.False);
-            Assert.That(table.Entries.Count, Is.EqualTo(7));
+            Assert.That(table.Entries.Count, Is.EqualTo(LabelTable.MaxLabels));
         }
 
         [TestCase("key,name,description\n1,wave,a\n1,touch,b\n", "第 3 行", "重复")]

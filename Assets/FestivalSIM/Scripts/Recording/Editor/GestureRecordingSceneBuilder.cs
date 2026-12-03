@@ -1,11 +1,11 @@
 using System;
-using TMPro;
 using Unity.XR.CoreUtils;
 using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
 using UnityEngine.Rendering;
 using UnityEngine.SceneManagement;
+using UnityEngine.UI;
 using UnityEngine.XR.Interaction.Toolkit;
 using UnityEngine.XR.Interaction.Toolkit.Locomotion;
 
@@ -25,6 +25,12 @@ namespace FestivalSIM.Recording.EditorTools
         static readonly Vector3 TargetPosition = new Vector3(0f, 1.2f, 0.6f);
         const float TargetDiameter = 0.12f;
         static readonly Vector3 HeadsetHintOffset = new Vector3(0f, -0.3f, 1f);
+
+        // 头显提示的画布：1200×120 像素、缩放 0.001，约 1.2 米宽；Unity 内置字体遇到中文会借用系统字体
+        static readonly Vector2 HeadsetHintSize = new Vector2(1200f, 120f);
+        const float HeadsetHintScale = 0.001f;
+        const int HeadsetHintFontSize = 48;
+        const string BuiltinFontName = "LegacyRuntime.ttf";
 
         /// <summary>
         /// 批处理入口：-executeMethod FestivalSIM.Recording.EditorTools.GestureRecordingSceneBuilder.BuildBatch
@@ -57,7 +63,7 @@ namespace FestivalSIM.Recording.EditorTools
             GameObject target = CreatePrimitive(PrimitiveType.Sphere, "Target", TargetPosition, Vector3.one * TargetDiameter, defaultMaterial);
             XROrigin origin = CreateXrOrigin(scene);
             new GameObject("XR Interaction Manager").AddComponent<XRInteractionManager>();
-            TextMeshPro hint = CreateHeadsetHint(origin.Camera.transform);
+            Text hint = CreateHeadsetHint(origin.Camera.transform);
             CreateRecorder(target.transform, hint);
 
             EnsureFolder("Assets/FestivalSIM/Scenes");
@@ -116,22 +122,35 @@ namespace FestivalSIM.Recording.EditorTools
             return origin;
         }
 
-        static TextMeshPro CreateHeadsetHint(Transform cameraTransform)
+        static Text CreateHeadsetHint(Transform cameraTransform)
         {
-            GameObject hintObject = new GameObject("Headset Hint");
-            hintObject.transform.SetParent(cameraTransform, false);
-            hintObject.transform.localPosition = HeadsetHintOffset;
-            TextMeshPro text = hintObject.AddComponent<TextMeshPro>();
-            text.rectTransform.sizeDelta = new Vector2(1.5f, 0.2f);
-            text.fontSize = 0.5f;
-            text.alignment = TextAlignmentOptions.Center;
+            GameObject canvasObject = new GameObject("Headset Hint", typeof(RectTransform), typeof(Canvas));
+            RectTransform canvasTransform = canvasObject.GetComponent<RectTransform>();
+            canvasTransform.SetParent(cameraTransform, false);
+            canvasTransform.localPosition = HeadsetHintOffset;
+            canvasTransform.localScale = Vector3.one * HeadsetHintScale;
+            canvasTransform.sizeDelta = HeadsetHintSize;
+            canvasObject.GetComponent<Canvas>().renderMode = RenderMode.WorldSpace;
+
+            GameObject textObject = new GameObject("Text", typeof(RectTransform));
+            RectTransform textTransform = textObject.GetComponent<RectTransform>();
+            textTransform.SetParent(canvasTransform, false);
+            textTransform.anchorMin = Vector2.zero;
+            textTransform.anchorMax = Vector2.one;
+            textTransform.offsetMin = Vector2.zero;
+            textTransform.offsetMax = Vector2.zero;
+            Text text = textObject.AddComponent<Text>();
+            text.font = Resources.GetBuiltinResource<Font>(BuiltinFontName);
+            text.fontSize = HeadsetHintFontSize;
+            text.alignment = TextAnchor.MiddleCenter;
+            text.horizontalOverflow = HorizontalWrapMode.Overflow;
+            text.verticalOverflow = VerticalWrapMode.Overflow;
             text.color = new Color(1f, 0.9f, 0.3f);
-            text.enableWordWrapping = false;
-            text.text = "READY";
+            text.text = "准备好";
             return text;
         }
 
-        static void CreateRecorder(Transform target, TextMeshPro hint)
+        static void CreateRecorder(Transform target, Text hint)
         {
             GameObject recorderObject = new GameObject("Gesture Recorder");
             MicrophoneCapture microphone = recorderObject.AddComponent<MicrophoneCapture>();

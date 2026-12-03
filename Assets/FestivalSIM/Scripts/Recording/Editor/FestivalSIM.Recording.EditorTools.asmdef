@@ -6,7 +6,7 @@
         "FestivalSIM.Recording.Core",
         "Unity.XR.CoreUtils",
         "Unity.XR.Interaction.Toolkit",
-        "Unity.TextMeshPro"
+        "UnityEngine.UI"
     ],
     "includePlatforms": [
         "Editor"

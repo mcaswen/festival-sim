@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
 using System.Text;
@@ -121,6 +122,7 @@ namespace FestivalSIM.Build.EditorTools
             MoveDebugFolders(outputDirectory, debugDirectory);
             WriteBuildInfo(outputDirectory, profile, projectRoot);
             CopyHandbook(outputDirectory, projectRoot);
+            WriteExtraFiles(outputDirectory, profile);
             return true;
         }
 
@@ -140,6 +142,14 @@ namespace FestivalSIM.Build.EditorTools
 
                 Directory.CreateDirectory(debugDirectory);
                 Directory.Move(directory, Path.Combine(debugDirectory, name));
+            }
+        }
+
+        static void WriteExtraFiles(string outputDirectory, BuildProfile profile)
+        {
+            foreach (KeyValuePair<string, string> file in profile.ExtraFiles)
+            {
+                File.WriteAllText(Path.Combine(outputDirectory, file.Key), file.Value, new UTF8Encoding(false));
             }
         }
 

@@ -31,15 +31,19 @@ namespace FestivalSIM.Recording.Core
 
         public static LabelTable CreateDefault()
         {
+            // 空手录制用：左右手分开，0 是每次开录前的检查段
             return new LabelTable(new[]
             {
-                new LabelEntry("1", "wave", "挥手"),
-                new LabelEntry("2", "touch", "触碰"),
-                new LabelEntry("3", "grab", "抓取捏合"),
-                new LabelEntry("4", "blow", "吹气"),
-                new LabelEntry("5", "speech", "说话或环境噪声"),
-                new LabelEntry("6", "barehand", "放下手柄空手做动作"),
-                new LabelEntry("7", "other", "其他干扰动作"),
+                new LabelEntry("1", "wave_right", "右手挥手"),
+                new LabelEntry("2", "touch_right", "右手触碰"),
+                new LabelEntry("3", "grab_right", "右手抓取捏合"),
+                new LabelEntry("4", "wave_left", "左手挥手"),
+                new LabelEntry("5", "touch_left", "左手触碰"),
+                new LabelEntry("6", "grab_left", "左手抓取捏合"),
+                new LabelEntry("7", "blow", "吹气"),
+                new LabelEntry("8", "speech", "说话或环境噪声"),
+                new LabelEntry("9", "other", "其他干扰动作"),
+                new LabelEntry("0", "check", "检查段"),
             });
         }
 

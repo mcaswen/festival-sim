@@ -58,6 +58,8 @@ namespace FestivalSIM.Recording
         int _pendingSaves;
         string _lastSavedFolder;
         string _lastSaveError;
+        TakeCheck _lastCheck;
+        string _lastCheckTake;
         int _saveVersion;
 
         public bool IsReady => _session != null;
@@ -119,7 +121,35 @@ namespace FestivalSIM.Recording
         }
 
         /// <summary>
-        /// 保存状态（正在保存几段、上一段、错误）变化时加一，显示组件据此刷新
+        /// 上一段保存成功后的现场检查结果，还没录过时为 null
+        /// </summary>
+        public TakeCheck LastCheck
+        {
+            get
+            {
+                lock (_saveLock)
+                {
+                    return _lastCheck;
+                }
+            }
+        }
+
+        /// <summary>
+        /// LastCheck 对应那一段的文件夹名
+        /// </summary>
+        public string LastCheckTake
+        {
+            get
+            {
+                lock (_saveLock)
+                {
+                    return _lastCheckTake;
+                }
+            }
+        }
+
+        /// <summary>
+        /// 保存状态（正在保存几段、上一段、错误、检查结果）变化时加一，显示组件据此刷新
         /// </summary>
         public int SaveVersion
         {
@@ -146,7 +176,7 @@ namespace FestivalSIM.Recording
         public bool StartTakeForSelfTest()
         {
             double now = Time.realtimeSinceStartupAsDouble;
-            Handle(_session.PressRecord(now, DateTime.Now, XrDeviceSampler.HasDevice(0), XrDeviceSampler.HasDevice(1), XrDeviceSampler.HasDevice(2)), now);
+            Handle(_session.PressRecord(now, DateTime.Now, XrDeviceSampler.HasDevice(0)), now);
             return _take != null;
         }
 
@@ -231,7 +261,7 @@ namespace FestivalSIM.Recording
 
             if (keyboard.rKey.wasPressedThisFrame)
             {
-                Handle(_session.PressRecord(now, DateTime.Now, XrDeviceSampler.HasDevice(0), XrDeviceSampler.HasDevice(1), XrDeviceSampler.HasDevice(2)), now);
+                Handle(_session.PressRecord(now, DateTime.Now, XrDeviceSampler.HasDevice(0)), now);
             }
 
             for (int i = 0; i < DigitKeys.Length; i++)
@@ -422,10 +452,11 @@ namespace FestivalSIM.Recording
             Task.Run(() => Save(take, folder, writer, dropped));
         }
 
-        // 在后台线程运行：先等画面写完再补画面计数，最后写 meta.csv 等文件
+        // 在后台线程运行：先等画面写完再补画面计数，再写 meta.csv 等文件，最后算现场检查结果
         void Save(Take take, string folder, JpegSequenceWriter writer, long dropped)
         {
             string error = null;
+            TakeCheck check = null;
             try
             {
                 if (writer != null)
@@ -444,12 +475,36 @@ namespace FestivalSIM.Recording
                 Debug.LogException(exception);
             }
 
+            if (error == null)
+            {
+                check = EvaluateCheck(take, folder);
+            }
+
             lock (_saveLock)
             {
                 _pendingSaves--;
+                if (check != null)
+                {
+                    _lastCheck = check;
+                    _lastCheckTake = Path.GetFileName(folder);
+                }
             }
 
             SetSaveResult(error == null ? folder : null, error);
+        }
+
+        // 检查只是给操作员看的，算不出来也不影响已经存好的文件
+        static TakeCheck EvaluateCheck(Take take, string folder)
+        {
+            try
+            {
+                return TakeCheck.Evaluate(TakeSummary.FromTake(take, Path.GetFileName(folder), -1));
+            }
+            catch (Exception exception)
+            {
+                Debug.LogException(exception);
+                return null;
+            }
         }
 
         void SetSaveResult(string savedFolder, string error)
