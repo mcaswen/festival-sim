@@ -15,6 +15,8 @@ namespace FestivalSIM.Tests.EditMode
             TakeCheck check = TakeCheck.Evaluate(Summarize(BuildTake(20, double.NaN, 0)));
 
             Assert.That(check.Passed, Is.True, string.Join("；", check.Problems));
+            Assert.That(check.Notes.Count, Is.EqualTo(1));
+            StringAssert.Contains("没有可用的手部关节", check.Notes[0]);
             StringAssert.Contains("掉帧", check.Details);
             StringAssert.Contains("摄像头每秒", check.Details);
         }
@@ -25,6 +27,16 @@ namespace FestivalSIM.Tests.EditMode
             TakeCheck check = TakeCheck.Evaluate(Summarize(BuildTake(-1, 0.6, 0)));
 
             Assert.That(check.Passed, Is.True, string.Join("；", check.Problems));
+            StringAssert.Contains("没有可用的摄像头画面", check.Notes[0]);
+        }
+
+        [Test]
+        public void CameraAndHandsBoth_PassWithoutNotes()
+        {
+            TakeCheck check = TakeCheck.Evaluate(Summarize(BuildTake(20, 0.6, 0)));
+
+            Assert.That(check.Passed, Is.True, string.Join("；", check.Problems));
+            Assert.That(check.Notes.Count, Is.EqualTo(0));
         }
 
         [Test]

@@ -8,7 +8,7 @@ namespace FestivalSIM.Recording.Core
 {
     /// <summary>
     /// 一段录制在现场合不合格：头显摄像头或手部关节至少一样可用，整段窗口有焦点
-    /// 掉帧、头显丢追踪、麦克风电平只放进 Details 给操作员看，不判合格
+    /// 只有其中一样可用时合格，但在 Notes 里提醒少了哪一样；掉帧、头显丢追踪、麦克风电平只放进 Details
     /// </summary>
     public sealed class TakeCheck
     {
@@ -23,10 +23,12 @@ namespace FestivalSIM.Recording.Core
         public const double MinimumHandTrackedRatio = 0.5;
 
         readonly ReadOnlyCollection<string> _problems;
+        readonly ReadOnlyCollection<string> _notes;
 
-        TakeCheck(List<string> problems, string details)
+        TakeCheck(List<string> problems, List<string> notes, string details)
         {
             _problems = problems.AsReadOnly();
+            _notes = notes.AsReadOnly();
             Details = details;
         }
 
@@ -36,6 +38,11 @@ namespace FestivalSIM.Recording.Core
         /// 不合格的原因（中文），合格时为空
         /// </summary>
         public IReadOnlyList<string> Problems => _problems;
+
+        /// <summary>
+        /// 不影响合格的提醒（中文），例如只有摄像头画面、没有手部关节
+        /// </summary>
+        public IReadOnlyList<string> Notes => _notes;
 
         /// <summary>
         /// 一行数字：掉帧、头显丢追踪、摄像头、手部关节、麦克风
@@ -50,6 +57,7 @@ namespace FestivalSIM.Recording.Core
             }
 
             List<string> problems = new List<string>();
+            List<string> notes = new List<string>();
             bool cameraUsable = summary.HasVideo && summary.VideoFps >= MinimumVideoFps;
             double bestHand = Max(summary.LeftHandTrackedRatio, summary.RightHandTrackedRatio);
             bool handsUsable = bestHand >= MinimumHandTrackedRatio;
@@ -57,13 +65,21 @@ namespace FestivalSIM.Recording.Core
             {
                 problems.Add("摄像头和手部关节都不可用（" + DescribeCamera(summary) + "；" + DescribeHands(summary) + "）");
             }
+            else if (!handsUsable)
+            {
+                notes.Add("只有摄像头画面，没有可用的手部关节");
+            }
+            else if (!cameraUsable)
+            {
+                notes.Add("只有手部关节，没有可用的摄像头画面");
+            }
 
             if (summary.UnfocusedRatio > 0)
             {
                 problems.Add("录制中窗口失去过焦点，按键可能没起作用");
             }
 
-            return new TakeCheck(problems, BuildDetails(summary));
+            return new TakeCheck(problems, notes, BuildDetails(summary));
         }
 
         static string BuildDetails(TakeSummary summary)

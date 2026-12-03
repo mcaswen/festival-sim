@@ -201,6 +201,10 @@ namespace FestivalSIM.Recording
             if (check.Passed)
             {
                 _builder.Append("合格");
+                if (check.Notes.Count > 0)
+                {
+                    _builder.Append("（注意：").Append(string.Join("；", check.Notes)).Append("）");
+                }
             }
             else
             {
