@@ -24,11 +24,12 @@ namespace FestivalSIM.Recording.EditorTools
 
         static readonly Vector3 TargetPosition = new Vector3(0f, 1.2f, 0.6f);
         const float TargetDiameter = 0.12f;
-        static readonly Vector3 HeadsetHintOffset = new Vector3(0f, -0.3f, 1f);
+        // 头显提示放在相机前 0.5 米，比 0.6 米外的目标小球近，不会被它挡住
+        static readonly Vector3 HeadsetHintOffset = new Vector3(0f, -0.15f, 0.5f);
 
-        // 头显提示的画布：1200×120 像素、缩放 0.001，约 1.2 米宽；Unity 内置字体遇到中文会借用系统字体
+        // 头显提示的画布：1200×120 像素、缩放 0.0005，约 0.6 米宽；Unity 内置字体遇到中文会借用系统字体
         static readonly Vector2 HeadsetHintSize = new Vector2(1200f, 120f);
-        const float HeadsetHintScale = 0.001f;
+        const float HeadsetHintScale = 0.0005f;
         const int HeadsetHintFontSize = 48;
         const string BuiltinFontName = "LegacyRuntime.ttf";
 

@@ -112,14 +112,30 @@ namespace FestivalSIM.Recording
             _builder.Append("标签表：").Append(_recorder.LabelsSource).AppendLine();
             _builder.AppendLine();
             _builder.Append("按键：R 开始/停止录制    1～9、0 选动作（只在空闲时）    空格 标记一次重复    M 换麦克风    C 换摄像头").AppendLine();
-            _builder.Append("动作：");
-            foreach (LabelEntry entry in _recorder.Labels.Entries)
-            {
-                _builder.Append(RecorderSession.DescribeLabel(entry)).Append("    ");
-            }
+            AppendLabelKeys();
 
             _panelText = _builder.ToString();
             _panelLines = CountLines(_panelText);
+        }
+
+        // 只写按键和中文说明，分两行，免得一行太长从一个标签中间折行
+        void AppendLabelKeys()
+        {
+            int count = _recorder.Labels.Entries.Count;
+            int firstLine = (count + 1) / 2;
+            _builder.Append("动作：");
+            for (int i = 0; i < count; i++)
+            {
+                if (i == firstLine)
+                {
+                    _builder.AppendLine().Append("　　　");
+                }
+
+                LabelEntry entry = _recorder.Labels.Entries[i];
+                _builder.Append(entry.Key).Append(' ').Append(entry.Description).Append("　　");
+            }
+
+            _builder.AppendLine();
         }
 
         void AppendMicrophone(MicrophoneCapture microphone)

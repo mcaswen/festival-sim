@@ -38,7 +38,7 @@ namespace FestivalSIM.Recording.Core
             _maxDurationSeconds = maxDurationSeconds;
             _requireDevices = requireDevices;
             _label = labels.Entries[0];
-            _notice = "空闲：选好标签后按 R 开始录制";
+            _notice = "选好标签后按 R 开始录制";
         }
 
         public LabelTable Labels => _labels;
