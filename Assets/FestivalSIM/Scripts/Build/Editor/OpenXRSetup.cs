@@ -32,14 +32,17 @@ namespace FestivalSIM.Build.EditorTools
             typeof(MetaQuestTouchPlusControllerProfile),
         };
 
-        // Windows 平台要启用的非交互配置功能，按功能 ID 找，不引用提供它的包
-        // 手部追踪由 XR Hands 包提供，录制手部关节要用
-        static readonly string[] StandaloneFeatureIds =
+        // Windows 平台要启用的非交互配置功能，按类型全名找，不引用提供它的包
+        // 不按功能 ID 找：XR Hands 的手部追踪和 OpenXR 自带的 Microsoft Hand Interaction 用的是同一个 ID
+        static readonly string[] StandaloneFeatureTypeNames =
         {
-            HandTrackingFeatureId,
+            HandTrackingFeatureTypeName,
         };
 
-        public const string HandTrackingFeatureId = "com.unity.openxr.feature.input.handtracking";
+        /// <summary>
+        /// XR Hands 包提供的手部追踪功能，录制手部关节要用
+        /// </summary>
+        public const string HandTrackingFeatureTypeName = "UnityEngine.XR.Hands.OpenXR.HandTracking";
 
         // 设置文件里登记了 OpenXR 设置的平台
         static readonly BuildTargetGroup[] ConfiguredGroups =
@@ -115,6 +118,12 @@ namespace FestivalSIM.Build.EditorTools
         {
             int orphans = RemoveOrphanObjects();
 
+            // 新装的包带来的功能（例如 XR Hands 的手部追踪）要先让 OpenXR 建出对象，才能启用
+            foreach (BuildTargetGroup group in ConfiguredGroups)
+            {
+                FeatureHelpers.RefreshFeatures(group);
+            }
+
             List<OpenXRSettings> activeSettings = new List<OpenXRSettings>();
             foreach (BuildTargetGroup group in ConfiguredGroups)
             {
@@ -174,7 +183,7 @@ namespace FestivalSIM.Build.EditorTools
             AssetDatabase.SaveAssets();
             Debug.Log("[OpenXRSetup] 删掉了 " + orphans + " 个丢了脚本引用的对象、" + removed + " 个重复或没被引用的对象；Windows 平台启用的交互配置："
                 + string.Join("、", EnabledInteractionProfileNames(standalone))
-                + "；手部追踪 " + (IsStandaloneFeatureEnabled(HandTrackingFeatureId) ? "已启用" : "未启用"));
+                + "；手部追踪 " + (IsStandaloneFeatureEnabled(HandTrackingFeatureTypeName) ? "已启用" : "未启用"));
 
             if (CountOrphanObjects() != 0)
             {
@@ -193,11 +202,11 @@ namespace FestivalSIM.Build.EditorTools
         }
 
         /// <summary>
-        /// Windows 平台某个功能是否已启用；没装提供它的包、找不到时为 false
+        /// Windows 平台某个功能（按类型全名）是否已启用；没装提供它的包、找不到时为 false
         /// </summary>
-        public static bool IsStandaloneFeatureEnabled(string featureId)
+        public static bool IsStandaloneFeatureEnabled(string typeName)
         {
-            OpenXRFeature feature = FeatureHelpers.GetFeatureWithIdForBuildTarget(BuildTargetGroup.Standalone, featureId);
+            OpenXRFeature feature = FindStandaloneFeature(typeName);
             return feature != null && feature.enabled;
         }
 
@@ -308,14 +317,25 @@ namespace FestivalSIM.Build.EditorTools
             return document.StartsWith("--- !u!", StringComparison.Ordinal) && MissingScriptLine.IsMatch(document);
         }
 
+        static OpenXRFeature FindStandaloneFeature(string typeName)
+        {
+            OpenXRSettings standalone = OpenXRSettings.GetSettingsForBuildTargetGroup(BuildTargetGroup.Standalone);
+            if (standalone == null)
+            {
+                return null;
+            }
+
+            return standalone.GetFeatures().FirstOrDefault(feature => feature != null && feature.GetType().FullName == typeName);
+        }
+
         static void ApplyStandaloneFeatures()
         {
-            foreach (string featureId in StandaloneFeatureIds)
+            foreach (string typeName in StandaloneFeatureTypeNames)
             {
-                OpenXRFeature feature = FeatureHelpers.GetFeatureWithIdForBuildTarget(BuildTargetGroup.Standalone, featureId);
+                OpenXRFeature feature = FindStandaloneFeature(typeName);
                 if (feature == null)
                 {
-                    Debug.LogWarning("[OpenXRSetup] 找不到功能 " + featureId + "，提供它的包可能没装");
+                    Debug.LogWarning("[OpenXRSetup] 找不到功能 " + typeName + "，提供它的包可能没装");
                     continue;
                 }
 
