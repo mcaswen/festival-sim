@@ -32,6 +32,10 @@
 *.spriteatlas text eol=lf
 *.terrainlayer text eol=lf
 *.ps1 text eol=crlf
+*.py text eol=lf
+
+# 补丁按字节保存，不做换行转换，git am 才能原样打上
+*.patch -text
 
 # 二进制素材和内嵌纹理的 Unity 资产走 Git LFS：同步包只带指针
 # 图片
