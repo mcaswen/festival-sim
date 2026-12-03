@@ -42,8 +42,8 @@ if ($Iterations -le 0) { $Iterations = $FormalIterations }
 if (-not $RunName) { $RunName = $StepDefaults[$Step].RunName }
 # 3DGS 正式训练的测试 PSNR 低于它就判失败；推断的正常值是 27～28 dB
 $MinTestPsnr = 24
-# 拷到复核目录的螺旋路径帧
-$ReviewFrames = @(0, 30, 60, 90)
+# 拷到复核目录的螺旋路径帧；螺旋路径 120 帧转两圈，第 i 帧和第 i+60 帧只在前后方向上不同，第 0、60 帧完全重合
+$ReviewFrames = @(0, 15, 30, 45, 90)
 
 # 训练脚本的输出被管道接走时，Python 会攒着不打、tqdm 会刷得太勤；这两项只影响输出
 $env:PYTHONUNBUFFERED = '1'

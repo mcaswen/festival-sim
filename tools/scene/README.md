@@ -62,7 +62,7 @@
 
 8. 渲染：`run_flower.ps1 -Step render`（试跑的结果加同样的 `-Iterations`、`-RunName`）。最后一行是 `RUN_FLOWER_RENDER_DONE`。
    - 渲染图在 `output\regs\flower_blue\` 的 `video\`（螺旋路径 120 帧，能写出来时还有 `final_video.mp4`）、`train\`、`test\` 下。
-   - 复核用的几张图拷到 `review\flower_blue\`：参考图 `reference.png`，参考视角风格化前后 `ref_view_before.png`、`ref_view_after.png`，螺旋路径上的几帧 `spiral_*.png`。
+   - 复核用的几张图拷到 `review\flower_blue\`：参考图 `reference.png`，参考视角风格化前后 `ref_view_before.png`、`ref_view_after.png`，螺旋路径上的几帧 `spiral_*.png`（第 0、15、30、45、90 帧），能写出来时还有视频。
 
 Python 脚本从 `scene_env.ps1` 设的环境变量 `SCENE_DATA_ROOT` 取数据目录，所以要在加载过它的 PowerShell 里运行；也可以用 `--data-root` 直接给。
 
