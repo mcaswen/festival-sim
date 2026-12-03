@@ -63,7 +63,7 @@ namespace FestivalSIM.Recording.Core
             bool handsUsable = bestHand >= MinimumHandTrackedRatio;
             if (!cameraUsable && !handsUsable)
             {
-                problems.Add("摄像头和手部关节都不可用（" + DescribeCamera(summary) + "；" + DescribeHands(summary) + "）");
+                problems.Add("摄像头和手部关节都不可用");
             }
             else if (!handsUsable)
             {

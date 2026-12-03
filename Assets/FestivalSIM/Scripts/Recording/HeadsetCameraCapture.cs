@@ -101,7 +101,7 @@ namespace FestivalSIM.Recording
             if (_deviceIndex >= _devices.Length)
             {
                 _deviceIndex = -1;
-                _status = "不用摄像头（按 C 换回）";
+                _status = "不用摄像头";
                 return;
             }
 

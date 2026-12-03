@@ -24,7 +24,7 @@ namespace FestivalSIM.Recording
         const string Yellow = "#FFD54A";
         const string Grey = "#AEB6BF";
 
-        const string KeysLine = "按键　R 开始 / 停止录制　　1～9、0 选动作（空闲时）　　空格 标记做完一次　　M 换麦克风　　C 换摄像头";
+        const string KeysLine = "按键　R 开始 / 停止录制　　1～9、0 选动作　　空格 标记做完一次　　M 换麦克风　　C 换摄像头";
 
         [SerializeField]
         GestureRecorder _recorder;
@@ -39,7 +39,6 @@ namespace FestivalSIM.Recording
         string _notice = string.Empty;
         string _devices = string.Empty;
         string _names = string.Empty;
-        string _location = string.Empty;
         string _labels;
         string _headsetLine = string.Empty;
         bool _focusWarning;
@@ -135,13 +134,12 @@ namespace FestivalSIM.Recording
             }
 
             // 底部：设备状态和按键说明
-            float bottomHeight = 2 * Padding + LineHeight(_normalStyle) + 4 * LineHeight(_smallStyle);
+            float bottomHeight = 2 * Padding + LineHeight(_normalStyle) + 3 * LineHeight(_smallStyle);
             Rect bottom = new Rect(Margin, Screen.height - Margin - bottomHeight, width, bottomHeight);
             GUI.Box(bottom, GUIContent.none, _panelStyle);
             lineY = bottom.y + Padding;
             lineY = DrawLine(bottom, lineY, _devices, _normalStyle);
             lineY = DrawLine(bottom, lineY, _names, _smallStyle);
-            lineY = DrawLine(bottom, lineY, _location, _smallStyle);
             lineY = DrawLine(bottom, lineY, _labels, _smallStyle);
             DrawLine(bottom, lineY, KeysLine, _smallStyle);
         }
@@ -152,7 +150,6 @@ namespace FestivalSIM.Recording
             BuildCheck();
             _devices = BuildDevices();
             _names = BuildNames();
-            _location = BuildLocation();
             _notice = BuildNotice(now);
             if (_labels == null)
             {
@@ -178,7 +175,7 @@ namespace FestivalSIM.Recording
             if (_recorder.IsPractice)
             {
                 _builder.Append("　<size=").Append(SmallFontSize()).Append('>')
-                    .Append(Color(Yellow, "练习模式（不要求头显，数据只用来练习）")).Append("</size>");
+                    .Append(Color(Yellow, "练习模式")).Append("</size>");
             }
 
             return _builder.ToString();
@@ -239,10 +236,6 @@ namespace FestivalSIM.Recording
             {
                 _builder.Append(' ').Append(headsetCamera.MeasuredFps.ToString("0.0", CultureInfo.InvariantCulture)).Append(" 张/秒");
             }
-            else
-            {
-                _builder.Append(Color(Grey, "（按 C 换）"));
-            }
 
             return _builder.ToString();
         }
@@ -252,22 +245,6 @@ namespace FestivalSIM.Recording
             _builder.Clear();
             _builder.Append("麦克风：").Append(_recorder.MicrophoneCapture.Status);
             _builder.Append("　　摄像头：").Append(_recorder.HeadsetCamera.Status);
-            return Color(Grey, _builder.ToString());
-        }
-
-        string BuildLocation()
-        {
-            _builder.Clear();
-            _builder.Append("保存到：");
-            if (_recorder.RecordingsSource == "程序旁边")
-            {
-                _builder.Append("程序旁边的 Recordings 文件夹");
-            }
-            else
-            {
-                _builder.Append(_recorder.RecordingsDirectory).Append("（").Append(_recorder.RecordingsSource).Append("）");
-            }
-
             if (_recorder.LabelsSource == LabelTable.FileName)
             {
                 _builder.Append("　　标签表：labels.csv");
