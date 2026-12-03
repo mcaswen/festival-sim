@@ -132,7 +132,8 @@ function Invoke-Native {
     }
     try {
         & $FilePath @ArgumentList 2>&1 | ForEach-Object {
-            $line = "$_"
+            # stderr 的行被包成错误记录；空行的错误记录转成字符串会变成类型名，所以取消息本身
+            $line = if ($_ -is [Management.Automation.ErrorRecord]) { $_.Exception.Message } else { "$_" }
             if ($writer) { $writer.WriteLine($line) }
             $line
         } | Out-Host
