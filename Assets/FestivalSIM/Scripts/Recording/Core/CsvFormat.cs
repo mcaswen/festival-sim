@@ -271,5 +271,20 @@ namespace FestivalSIM.Recording.Core
 
             return double.TryParse(text, NumberStyles.Float, CultureInfo.InvariantCulture, out value);
         }
+
+        /// <summary>
+        /// 按列的值类型读数字：float 列先按 float 解析再转 double，才能和写之前的值完全相等
+        /// </summary>
+        public static bool TryParseNumber(string text, ColumnValueType type, out double value)
+        {
+            if (type != ColumnValueType.Float || text == NaNText)
+            {
+                return TryParseNumber(text, out value);
+            }
+
+            bool parsed = float.TryParse(text, NumberStyles.Float, CultureInfo.InvariantCulture, out float single);
+            value = single;
+            return parsed;
+        }
     }
 }

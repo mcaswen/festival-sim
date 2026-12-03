@@ -113,7 +113,7 @@ namespace FestivalSIM.Recording.Core
                 Span<double> row = table.AppendRow();
                 for (int column = 0; column < fields.Count; column++)
                 {
-                    if (!CsvFormat.TryParseNumber(fields[column], out double value))
+                    if (!CsvFormat.TryParseNumber(fields[column], table.Columns[column].Type, out double value))
                     {
                         throw new InvalidDataException(path + " 第 " + line + " 行第 " + (column + 1) + " 列：不是数字 \"" + fields[column] + "\"");
                     }
