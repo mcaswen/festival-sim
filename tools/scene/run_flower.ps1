@@ -47,19 +47,29 @@ function Get-GpuMemoryUsed {
 }
 
 function Invoke-WithGpuSampling {
-    # 训练期间另起一个 nvidia-smi 每秒记一次整卡显存，结束后取最大值；整卡的数包括桌面和别的程序
+    # 训练期间在后台作业里每秒查一次整卡显存，追加到文件，结束后取最大值；整卡的数包括桌面和别的程序
+    # 不用 nvidia-smi 自己的 -lms -f 循环：它把输出攒在缓冲里，被结束时一行也没写进文件
     param(
         [Parameter(Mandatory)][string]$SampleFile,
         [Parameter(Mandatory)][scriptblock]$Action
     )
     $before = Get-GpuMemoryUsed
-    $sampler = Start-Process -FilePath 'nvidia-smi.exe' -PassThru -WindowStyle Hidden -ArgumentList @(
-        '--query-gpu=memory.used', '--format=csv,noheader,nounits', '-lms', '1000', '-f', "`"$SampleFile`"")
+    Set-Content -LiteralPath $SampleFile -Value @() -Encoding Ascii
+    $smi = (Get-Command nvidia-smi.exe).Source
+    $sampler = Start-Job -ArgumentList $smi, $SampleFile -ScriptBlock {
+        param($Smi, $File)
+        while ($true) {
+            $value = & $Smi --query-gpu=memory.used --format=csv,noheader,nounits | Select-Object -First 1
+            Add-Content -LiteralPath $File -Value $value -Encoding Ascii
+            Start-Sleep -Seconds 1
+        }
+    }
     try {
         & $Action
     }
     finally {
-        Stop-Process -Id $sampler.Id -ErrorAction SilentlyContinue
+        Stop-Job -Job $sampler
+        Remove-Job -Job $sampler -Force
     }
     $peak = Get-Content -LiteralPath $SampleFile | Where-Object { $_ -match '^\s*\d+\s*$' } | ForEach-Object { [int]$_ } | Measure-Object -Maximum
     return ('整卡显存峰值 {0} MB，训练前 {1} MB' -f $peak.Maximum, $before)
