@@ -6,7 +6,8 @@
         "UnityEditor.TestRunner",
         "FestivalSIM.Recording.Core",
         "FestivalSIM.Recording",
-        "FestivalSIM.Build.EditorTools"
+        "FestivalSIM.Build.EditorTools",
+        "FestivalSIM.Splat.EditorTools"
     ],
     "includePlatforms": [
         "Editor"

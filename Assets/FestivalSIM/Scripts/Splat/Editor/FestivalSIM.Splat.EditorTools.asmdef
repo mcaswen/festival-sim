@@ -1,0 +1,21 @@
+{
+    "name": "FestivalSIM.Splat.EditorTools",
+    "rootNamespace": "FestivalSIM.Splat.EditorTools",
+    "references": [
+        "Gsplat",
+        "Gsplat.Editor",
+        "Unity.XR.CoreUtils",
+        "Unity.XR.Interaction.Toolkit"
+    ],
+    "includePlatforms": [
+        "Editor"
+    ],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": false,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}
