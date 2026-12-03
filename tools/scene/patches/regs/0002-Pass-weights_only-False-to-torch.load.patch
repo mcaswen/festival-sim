@@ -1,0 +1,42 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: mcaswen <mcaswen@gmail.com>
+Date: Thu, 3 Dec 2026 07:20:18 +0000
+Subject: [PATCH 2/2] Pass weights_only=False to torch.load
+MIME-Version: 1.0
+Content-Type: text/plain; charset=UTF-8
+Content-Transfer-Encoding: 8bit
+
+PyTorch 2.6 起 torch.load 默认 weights_only=True，只能读张量；
+train_ref.py 读的 3DGS 检查点是含优化器状态的元组，ref_view.pth 是
+整个 Camera 对象，都会被拒绝。三处 torch.load 显式写 weights_only=False，
+读的都是本机自己生成的文件。
+---
+ train_ref.py | 6 +++---
+ 1 file changed, 3 insertions(+), 3 deletions(-)
+
+diff --git a/train_ref.py b/train_ref.py
+index f70426f..7005da6 100755
+--- a/train_ref.py
++++ b/train_ref.py
+@@ -78,10 +78,10 @@ def training(dataset,
+     # load a pre-trained scene. Read only     
+     gaussians.training_setup(opt)
+     if checkpoint and 'pth' not in checkpoint:
+-        model_params= torch.load(checkpoint)['state_dict'] 
++        model_params= torch.load(checkpoint, weights_only=False)['state_dict'] 
+         gaussians.restore_from_sugar(model_params, opt)
+     else:
+-        (model_params, _) = torch.load(checkpoint) 
++        (model_params, _) = torch.load(checkpoint, weights_only=False) 
+         gaussians.restore_for_sty(model_params, opt)
+     
+ 
+@@ -95,7 +95,7 @@ def training(dataset,
+     dir_name = os.path.dirname(ref_img)
+     ref_img = cv2.imread(ref_img)
+     ref_img = cv2img_to_tensor(ref_img)
+-    ref_cam = torch.load(os.path.join(dir_name, "ref_view.pth"))
++    ref_cam = torch.load(os.path.join(dir_name, "ref_view.pth"), weights_only=False)
+     ref_view = Image.open(os.path.join(dir_name, "ref_view.png"))
+     ref_view = PILtoTorch2(ref_view).cuda()
+     ref_cam.mask = None

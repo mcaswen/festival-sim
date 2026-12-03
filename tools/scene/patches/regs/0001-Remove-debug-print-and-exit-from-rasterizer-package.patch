@@ -1,0 +1,48 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: mcaswen <mcaswen@gmail.com>
+Date: Thu, 3 Dec 2026 07:20:07 +0000
+Subject: [PATCH 1/2] Remove debug print and exit from rasterizer package
+MIME-Version: 1.0
+Content-Type: text/plain; charset=UTF-8
+Content-Transfer-Encoding: 8bit
+
+ReGS 带的 diff_gaussian_rasterization/__init__.py 在导入时打印一行，
+并在前向和反向里各有一处 print 加 exit()，训练会在第一次光栅化时以
+退出码 0 结束。CUDA 源码与上游 graphdeco-inria/diff-gaussian-rasterization
+59f5f77 逐字一致，这里把这个文件恢复成上游 59f5f77 的内容。
+---
+ .../diff_gaussian_rasterization/__init__.py                | 7 +------
+ 1 file changed, 1 insertion(+), 6 deletions(-)
+
+diff --git a/submodules/diff-gaussian-rasterization/diff_gaussian_rasterization/__init__.py b/submodules/diff-gaussian-rasterization/diff_gaussian_rasterization/__init__.py
+index 5b6da5b..bbef37d 100755
+--- a/submodules/diff-gaussian-rasterization/diff_gaussian_rasterization/__init__.py
++++ b/submodules/diff-gaussian-rasterization/diff_gaussian_rasterization/__init__.py
+@@ -14,8 +14,6 @@ import torch.nn as nn
+ import torch
+ from . import _C
+ 
+-print("head file")
+-
+ def cpu_deep_copy_tuple(input_tuple):
+     copied_tensors = [item.cpu().clone() if isinstance(item, torch.Tensor) else item for item in input_tuple]
+     return tuple(copied_tensors)
+@@ -141,8 +139,7 @@ class _RasterizeGaussians(torch.autograd.Function):
+                 raise ex
+         else:
+              grad_means2D, grad_colors_precomp, grad_opacities, grad_means3D, grad_cov3Ds_precomp, grad_sh, grad_scales, grad_rotations = _C.rasterize_gaussians_backward(*args)
+-        print(grad_sh.shape, grad_sh.sum())
+-        exit()
++
+         grads = (
+             grad_means3D,
+             grad_means2D,
+@@ -210,8 +207,6 @@ class GaussianRasterizer(nn.Module):
+             cov3D_precomp = torch.Tensor([])
+ 
+         # Invoke C++/CUDA rasterization routine
+-        print("head")
+-        exit()
+         return rasterize_gaussians(
+             means3D,
+             means2D,

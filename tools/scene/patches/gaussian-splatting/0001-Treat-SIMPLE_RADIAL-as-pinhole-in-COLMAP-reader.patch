@@ -1,0 +1,29 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: mcaswen <mcaswen@gmail.com>
+Date: Thu, 3 Dec 2026 07:20:24 +0000
+Subject: [PATCH] Treat SIMPLE_RADIAL as pinhole in COLMAP reader
+MIME-Version: 1.0
+Content-Type: text/plain; charset=UTF-8
+Content-Transfer-Encoding: 8bit
+
+COLMAP 默认的相机模型是 SIMPLE_RADIAL，原版 3DGS 在这一版只认
+SIMPLE_PINHOLE 和 PINHOLE，读到会断言失败。ReGS 的 dataset_readers.py
+同一处把 SIMPLE_RADIAL 当作针孔、忽略畸变系数；这里照它改，两边才读出
+同一组相机，3DGS 的检查点才能交给 ReGS 用。
+---
+ scene/dataset_readers.py | 2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+
+diff --git a/scene/dataset_readers.py b/scene/dataset_readers.py
+index 2a6f904..2e0d3ac 100644
+--- a/scene/dataset_readers.py
++++ b/scene/dataset_readers.py
+@@ -82,7 +82,7 @@ def readColmapCameras(cam_extrinsics, cam_intrinsics, images_folder):
+         R = np.transpose(qvec2rotmat(extr.qvec))
+         T = np.array(extr.tvec)
+ 
+-        if intr.model=="SIMPLE_PINHOLE":
++        if intr.model=="SIMPLE_PINHOLE" or intr.model=="SIMPLE_RADIAL":
+             focal_length_x = intr.params[0]
+             FovY = focal2fov(focal_length_x, height)
+             FovX = focal2fov(focal_length_x, width)
