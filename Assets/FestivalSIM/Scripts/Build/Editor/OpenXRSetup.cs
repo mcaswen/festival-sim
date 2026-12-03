@@ -211,6 +211,21 @@ namespace FestivalSIM.Build.EditorTools
         }
 
         /// <summary>
+        /// Windows 平台的 OpenXR 渲染方式是否是 Single Pass Instanced（一遍画两只眼）；拿不到设置时为 false
+        /// 3DGS 插件按这种方式接入，改成左右眼各画一遍会让所有内容的绘制提交多一倍
+        /// </summary>
+        public static bool IsStandaloneSinglePassInstanced()
+        {
+            OpenXRSettings settings = OpenXRSettings.GetSettingsForBuildTargetGroup(BuildTargetGroup.Standalone);
+            if (settings == null)
+            {
+                return false;
+            }
+
+            return settings.renderMode == OpenXRSettings.RenderMode.SinglePassInstanced;
+        }
+
+        /// <summary>
         /// 批处理入口：-executeMethod FestivalSIM.Build.EditorTools.OpenXRSetup.RepairSettingsBatch
         /// 成功以退出码 0 结束，失败以 1 结束
         /// </summary>

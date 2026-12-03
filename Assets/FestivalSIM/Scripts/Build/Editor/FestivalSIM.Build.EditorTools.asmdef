@@ -2,6 +2,8 @@
     "name": "FestivalSIM.Build.EditorTools",
     "rootNamespace": "FestivalSIM.Build.EditorTools",
     "references": [
+        "Unity.RenderPipelines.Core.Runtime",
+        "Unity.RenderPipelines.Universal.Runtime",
         "Unity.XR.OpenXR",
         "Unity.XR.OpenXR.Editor"
     ],
