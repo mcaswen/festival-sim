@@ -10,7 +10,8 @@
     flower_blue.png   参考图原样拷贝，train_ref.py 的 --ref_img 指向它
     align_overlay.png 参考图和渲染图各半叠加
     align_edges.png   参考图的边缘画红、渲染图的边缘画绿，重合处是黄
-    align_scores.json 螺旋路径每一帧和参考图的边缘相关；对不对得上由 check_flower.py ref-view 判断
+    align_scores.json 螺旋路径每一帧和参考图的边缘相关，参考视角上两张边缘图的整体错位（像素）；
+                      对不对得上由 check_flower.py ref-view 判断
 用法：python make_ref_view.py [--data-root 数据目录] [各路径的覆盖参数]
 在 ReGS 工作副本的代码里运行；通过时最后一行打印 MAKE_REF_VIEW_DONE。
 """
@@ -149,14 +150,20 @@ def main():
     edges[..., 1] = normalized_edges(ref_edges)
     cv2.imwrite(os.path.join(args.ref_dir, 'align_edges.png'), edges)
 
+    # 相位相关求两张边缘图的整体平移，只记录、不作判据：正数表示参考图相对渲染图往右、往下
+    window = cv2.createHanningWindow((width, height), cv2.CV_32F)
+    (shift_x, shift_y), _ = cv2.phaseCorrelate(ref_edges.astype(np.float32), style_edges.astype(np.float32), window)
+
     best = int(np.argmax(scores))
     rank = 1 + sum(1 for score in scores if score > scores[args.spiral_index])
     with open(os.path.join(args.ref_dir, 'align_scores.json'), 'w', encoding='utf-8') as stream:
         json.dump({'spiral_frames': len(poses), 'spiral_index': args.spiral_index, 'best_index': best,
+                   'shift_px': [round(shift_x, 2), round(shift_y, 2)],
                    'scores': [round(score, 4) for score in scores]}, stream, indent=1)
     top = sorted(range(len(scores)), key=lambda i: scores[i], reverse=True)[:5]
     print('边缘相关最高的五帧：' + '，'.join(f'{i}（{scores[i]:.3f}）' for i in top))
     print(f'第 {args.spiral_index} 帧（参考视角）{scores[args.spiral_index]:.3f}，排第 {rank}；中位数 {float(np.median(scores)):.3f}')
+    print(f'参考视角上两张边缘图的整体错位：横 {shift_x:.2f} 像素，竖 {shift_y:.2f} 像素')
     print(f'输出在 {args.ref_dir}')
     print('MAKE_REF_VIEW_DONE')
     return 0
