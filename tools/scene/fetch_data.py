@@ -84,7 +84,7 @@ def download(url, target, expected_sha256=None):
         for block in iter(lambda: response.read(1 << 20), b''):
             stream.write(block)
             received += len(block)
-            if total and received / total >= next_report:
+            if total > 10_000_000 and received / total >= next_report:
                 print(f'  {received / 1e6:.0f} / {total / 1e6:.0f} MB')
                 next_report += 0.1
     actual = sha256_of(partial)
