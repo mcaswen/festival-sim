@@ -90,7 +90,16 @@ namespace FestivalSIM.Splat.EditorTools
             importer.Compression = CompressionMode.Spark;
             importer.SourceCoordinates = TrainingCoordinates;
             importer.OpacityPruneThreshold = 0f;
+
+            // 直接改字段不会把导入器标成已修改，SaveAndReimport 就不写 .meta、按旧设置导入
+            EditorUtility.SetDirty(importer);
             importer.SaveAndReimport();
+
+            GsplatImporter saved = AssetImporter.GetAtPath(plyPath) as GsplatImporter;
+            if (saved == null || saved.SourceCoordinates != TrainingCoordinates || saved.Compression != CompressionMode.Spark)
+            {
+                throw new InvalidOperationException(plyPath + " 的导入选项没有存进 .meta");
+            }
 
             GsplatAsset asset = AssetDatabase.LoadAssetAtPath<GsplatAsset>(plyPath);
             if (asset == null || asset.SplatCount == 0)
