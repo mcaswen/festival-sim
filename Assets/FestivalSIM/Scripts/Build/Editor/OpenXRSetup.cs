@@ -1,6 +1,9 @@
 using System;
 using System.Collections.Generic;
+using System.IO;
 using System.Linq;
+using System.Text;
+using System.Text.RegularExpressions;
 using UnityEditor;
 using UnityEngine;
 using UnityEngine.XR.OpenXR;
@@ -36,6 +39,10 @@ namespace FestivalSIM.Build.EditorTools
             BuildTargetGroup.WSA,
             BuildTargetGroup.iOS,
         };
+
+        // 设置文件按 YAML 文档切开；丢了脚本引用的对象在 Unity 的接口里读不到，只能按文本认
+        static readonly Regex YamlDocumentStart = new Regex(@"^--- !u!", RegexOptions.Multiline);
+        static readonly Regex MissingScriptLine = new Regex(@"^  m_Script: \{fileID: 0\}\r?$", RegexOptions.Multiline);
 
         /// <summary>
         /// Windows 平台的 HTC Vive 交互配置是否已启用；拿不到设置时视为未启用
@@ -76,11 +83,28 @@ namespace FestivalSIM.Build.EditorTools
         }
 
         /// <summary>
-        /// 删掉设置文件里的重复功能对象和没被引用的平台设置对象，再按 StandaloneInteractionProfiles 设好 Windows 平台的交互配置并保存
+        /// 设置文件里丢了脚本引用（m_Script 为空）的对象个数
+        /// 这类对象接口读不到，但 Unity 会按类名把它认回来，和正常的那份抢同一个位置
+        /// </summary>
+        public static int CountOrphanObjects()
+        {
+            string path = SettingsFilePath();
+            if (path == null)
+            {
+                return 0;
+            }
+
+            return SplitYamlDocuments(File.ReadAllText(path)).Count(IsOrphanDocument);
+        }
+
+        /// <summary>
+        /// 删掉设置文件里丢了脚本引用的对象、重复功能对象和没被引用的平台设置对象，再按 StandaloneInteractionProfiles 设好 Windows 平台的交互配置并保存
         /// 每组重复里保留当前生效设置引用的那一个；都没被引用时保留第一个
         /// </summary>
         public static void RepairSettings()
         {
+            int orphans = RemoveOrphanObjects();
+
             List<OpenXRSettings> activeSettings = new List<OpenXRSettings>();
             foreach (BuildTargetGroup group in ConfiguredGroups)
             {
@@ -137,8 +161,13 @@ namespace FestivalSIM.Build.EditorTools
 
             EditorUtility.SetDirty(standalone);
             AssetDatabase.SaveAssets();
-            Debug.Log("[OpenXRSetup] 删掉了 " + removed + " 个重复或没被引用的对象；Windows 平台启用的交互配置："
+            Debug.Log("[OpenXRSetup] 删掉了 " + orphans + " 个丢了脚本引用的对象、" + removed + " 个重复或没被引用的对象；Windows 平台启用的交互配置："
                 + string.Join("、", EnabledInteractionProfileNames(standalone)));
+
+            if (CountOrphanObjects() != 0)
+            {
+                throw new InvalidOperationException("整理后设置文件里仍有丢了脚本引用的对象");
+            }
 
             if (CountDuplicateFeatureGroups() != 0)
             {
@@ -196,6 +225,66 @@ namespace FestivalSIM.Build.EditorTools
                     EditorUtility.SetDirty(profile);
                 }
             }
+        }
+
+        /// <summary>
+        /// 按文本删掉丢了脚本引用的 YAML 文档，再让 Unity 重新导入设置文件；返回删掉的个数
+        /// </summary>
+        static int RemoveOrphanObjects()
+        {
+            string path = SettingsFilePath();
+            if (path == null)
+            {
+                throw new InvalidOperationException("拿不到 Windows 平台的 OpenXR 设置");
+            }
+
+            List<string> documents = SplitYamlDocuments(File.ReadAllText(path));
+            int orphans = documents.Count(IsOrphanDocument);
+            if (orphans == 0)
+            {
+                return 0;
+            }
+
+            string kept = string.Concat(documents.Where(document => !IsOrphanDocument(document)));
+            File.WriteAllText(path, kept, new UTF8Encoding(false));
+            string assetPath = AssetDatabase.GetAssetPath(OpenXRSettings.GetSettingsForBuildTargetGroup(BuildTargetGroup.Standalone));
+            AssetDatabase.ImportAsset(assetPath, ImportAssetOptions.ForceUpdate | ImportAssetOptions.ForceSynchronousImport);
+            return orphans;
+        }
+
+        static string SettingsFilePath()
+        {
+            OpenXRSettings standalone = OpenXRSettings.GetSettingsForBuildTargetGroup(BuildTargetGroup.Standalone);
+            if (standalone == null)
+            {
+                return null;
+            }
+
+            string projectRoot = Directory.GetParent(Application.dataPath).FullName;
+            return Path.Combine(projectRoot, AssetDatabase.GetAssetPath(standalone));
+        }
+
+        // 第一段是 %YAML 文件头，之后每段以 --- !u! 开头，拼回去与原文一致
+        static List<string> SplitYamlDocuments(string text)
+        {
+            List<string> documents = new List<string>();
+            int start = 0;
+            foreach (Match match in YamlDocumentStart.Matches(text))
+            {
+                if (match.Index > start)
+                {
+                    documents.Add(text.Substring(start, match.Index - start));
+                    start = match.Index;
+                }
+            }
+
+            documents.Add(text.Substring(start));
+            return documents;
+        }
+
+        static bool IsOrphanDocument(string document)
+        {
+            return document.StartsWith("--- !u!", StringComparison.Ordinal) && MissingScriptLine.IsMatch(document);
         }
 
         static List<OpenXRFeature> LoadFeatureAssets()

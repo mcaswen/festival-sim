@@ -47,6 +47,14 @@ namespace FestivalSIM.Build.EditorTools
                 return false;
             }
 
+            // 丢了脚本引用的对象会被 Unity 按类名认回来，和正常的那份抢同一个位置，结果同样不确定
+            int orphans = OpenXRSetup.CountOrphanObjects();
+            if (orphans > 0)
+            {
+                Debug.LogError("[BuildCommands] OpenXR 设置里有 " + orphans + " 个丢了脚本引用的对象，先运行 OpenXRSetup.RepairSettingsBatch");
+                return false;
+            }
+
             string projectRoot = Directory.GetParent(Application.dataPath).FullName;
             string outputDirectory = Path.Combine(projectRoot, "Builds", profile.Name);
             string debugDirectory = outputDirectory + DebugDirectorySuffix;
