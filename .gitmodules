@@ -1,3 +1,6 @@
 [submodule "external/ReGS"]
 	path = external/ReGS
 	url = https://github.com/HarukiYqM/Reference-based-Scene-Stylization
+[submodule "external/gaussian-splatting"]
+	path = external/gaussian-splatting
+	url = https://github.com/graphdeco-inria/gaussian-splatting
