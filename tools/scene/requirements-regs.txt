@@ -1,0 +1,14 @@
+# ReGS 与原版 3DGS 的运行环境：Python 3.11，Windows，CUDA 12.8，RTX 50 系（sm_120）
+# PyTorch 的 cu128 版本只在 PyTorch 自己的下载源上
+--extra-index-url https://download.pytorch.org/whl/cu128
+torch==2.7.1+cu128
+torchvision==0.22.1+cu128
+# 下面四个与这台机器上编译过 simple_knn 的 mesh_splatting 环境相同
+numpy==2.4.4
+setuptools==82.0.1
+ninja==1.13.0
+plyfile==1.1.4
+tqdm
+opencv-python
+icecream
+gdown
