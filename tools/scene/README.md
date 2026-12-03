@@ -112,7 +112,7 @@ Python 脚本从 `scene_env.ps1` 设的环境变量 `SCENE_DATA_ROOT` 取数据�
 
 - `logs\source-trees.txt`：最近一次准备的源码树哈希。
 
-- `logs\run_flower-<步骤>-<运行名>.log`：`run_flower.ps1` 各步训练、渲染的完整输出；同名的 `-gpu.csv` 是运行期间每秒的整卡显存。
+- `logs\run_flower-<步骤>-<运行名>.log`：`run_flower.ps1` 各步训练、渲染的完整输出（参考视角一步只有一份，叫 `run_flower-ref.log`）；同名的 `-gpu.csv` 是运行期间每秒的整卡显存。
 
 - 其他命令的完整输出打在控制台；要留存时自己重定向到文件。
 
