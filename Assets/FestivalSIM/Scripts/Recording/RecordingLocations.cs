@@ -37,6 +37,22 @@ namespace FestivalSIM.Recording
             return false;
         }
 
+        /// <summary>
+        /// 命令行里有没有这个开关（不带值）；name 不区分大小写
+        /// </summary>
+        public static bool HasArgument(string name)
+        {
+            foreach (string argument in Environment.GetCommandLineArgs())
+            {
+                if (string.Equals(argument, name, StringComparison.OrdinalIgnoreCase))
+                {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
         public static bool TryGetIntArgument(string name, out int value)
         {
             value = 0;

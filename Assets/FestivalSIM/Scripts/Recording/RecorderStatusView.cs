@@ -81,6 +81,11 @@ namespace FestivalSIM.Recording
         void BuildPanel(RecorderStatus status, double now)
         {
             _builder.Clear();
+            if (_recorder.IsPractice)
+            {
+                _builder.Append("【练习模式：不要求头显，录下的数据只用来练习】").AppendLine();
+            }
+
             if (status.IsRecording)
             {
                 _builder.Append("● 正在录制  ").Append(RecorderSession.DescribeLabel(status.Label))

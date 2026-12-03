@@ -35,7 +35,7 @@ namespace FestivalSIM.Recording
             }
 
             // 要在 GestureRecorder.Start 建状态机之前说明不要求设备
-            _recorder.UseWithoutDevices();
+            _recorder.PrepareForSelfTest();
             QualitySettings.vSyncCount = 0;
             Application.targetFrameRate = TargetFrameRate;
         }

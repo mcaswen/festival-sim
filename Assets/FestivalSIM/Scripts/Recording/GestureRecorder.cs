@@ -18,6 +18,11 @@ namespace FestivalSIM.Recording
     [RequireComponent(typeof(MicrophoneCapture), typeof(HeadsetCameraCapture))]
     public sealed class GestureRecorder : MonoBehaviour
     {
+        /// <summary>
+        /// 练习模式的命令行开关：不要求头显也能录，给没有头显的电脑演练操作流程
+        /// </summary>
+        public const string PracticeArgument = "-practice";
+
         const int QuitSaveTimeoutMilliseconds = 60000;
         const int VideoWaitMilliseconds = 60000;
 
@@ -48,6 +53,8 @@ namespace FestivalSIM.Recording
         string _recordingsDirectory;
         string _recordingsSource;
         bool _requireDevices = true;
+        bool _selfTest;
+        bool _practice;
         bool _focused = true;
 
         Take _take;
@@ -63,6 +70,11 @@ namespace FestivalSIM.Recording
         int _saveVersion;
 
         public bool IsReady => _session != null;
+
+        /// <summary>
+        /// 命令行带了 -practice：不要求头显，录下的每段在 meta.csv 里标成练习
+        /// </summary>
+        public bool IsPractice => _practice;
 
         public RecorderStatus Status => _session.Status;
 
@@ -163,10 +175,11 @@ namespace FestivalSIM.Recording
         }
 
         /// <summary>
-        /// 自检用：不要求头显和手柄在就能开始；要在 Start 之前（Awake 里）调用
+        /// 自检用：不要求头显就能开始，录下的每段标成自检；要在 Start 之前（Awake 里）调用
         /// </summary>
-        public void UseWithoutDevices()
+        public void PrepareForSelfTest()
         {
+            _selfTest = true;
             _requireDevices = false;
         }
 
@@ -190,11 +203,17 @@ namespace FestivalSIM.Recording
         {
             _labels = LoadLabels(out _labelsSource);
             _recordingsDirectory = RecordingLocations.ResolveRecordingsDirectory(out _recordingsSource);
+            _practice = RecordingLocations.HasArgument(PracticeArgument);
+            if (_practice)
+            {
+                _requireDevices = false;
+            }
+
             _session = new RecorderSession(_labels, _maxTakeSeconds, _requireDevices);
             _microphone.Open();
             _camera.Open();
             _hands.Refresh();
-            Debug.Log("[GestureRecorder] 保存位置：" + _recordingsDirectory + "（" + _recordingsSource + "）；标签表：" + _labelsSource
+            Debug.Log("[GestureRecorder] " + (_practice ? "练习模式；" : string.Empty) + "保存位置：" + _recordingsDirectory + "（" + _recordingsSource + "）；标签表：" + _labelsSource
                 + "；麦克风：" + _microphone.Status + "；摄像头：" + _camera.Status + "；手部数据：" + _hands.Status);
         }
 
@@ -340,7 +359,8 @@ namespace FestivalSIM.Recording
             meta.Set(TakeMetaKeys.LabelDescription, command.Label.Description);
             meta.Set(TakeMetaKeys.LabelTable, _labels.ToCsv());
             meta.Set(TakeMetaKeys.StartedAt, DateTime.Now.ToString("yyyy-MM-ddTHH:mm:ss.fffzzz", CultureInfo.InvariantCulture));
-            meta.SetFlag(TakeMetaKeys.SelfTest, !_requireDevices);
+            meta.SetFlag(TakeMetaKeys.SelfTest, _selfTest);
+            meta.SetFlag(TakeMetaKeys.Practice, _practice);
             RuntimeEnvironmentInfo.Fill(meta);
 
             List<ColumnSpec> frameColumns = _devices.BeginTake(meta);

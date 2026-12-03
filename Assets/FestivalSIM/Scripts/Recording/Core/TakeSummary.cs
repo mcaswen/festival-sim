@@ -28,7 +28,7 @@ namespace FestivalSIM.Recording.Core
 
         static readonly string[] ColumnNameArray =
         {
-            "take", "label", "self_test", "duration_s", "frames", "repetitions", "refresh_hz",
+            "take", "label", "self_test", "practice", "duration_s", "frames", "repetitions", "refresh_hz",
             "dt_p50_ms", "dt_p95_ms", "dt_p99_ms", "dt_max_ms", "dropped_ratio",
             "hmd_loss", "left_loss", "right_loss", "unfocused_ratio",
             "audio", "mic_rms_p50", "mic_rms_p95", "mic_rms_max", "mic_jumps",
@@ -48,6 +48,11 @@ namespace FestivalSIM.Recording.Core
         public string Label { get; private set; }
 
         public bool IsSelfTest { get; private set; }
+
+        /// <summary>
+        /// 练习模式录的（没有头显时演练操作流程），不是正式数据
+        /// </summary>
+        public bool IsPractice { get; private set; }
 
         public double DurationSeconds { get; private set; }
 
@@ -133,11 +138,13 @@ namespace FestivalSIM.Recording.Core
 
             FrameTable frames = take.Frames;
             bool selfTest = take.Meta.TryGetFlag(TakeMetaKeys.SelfTest, out bool flag) && flag;
+            bool practice = take.Meta.TryGetFlag(TakeMetaKeys.Practice, out bool practiceFlag) && practiceFlag;
             TakeSummary summary = new TakeSummary
             {
                 TakeName = takeName ?? string.Empty,
                 Label = take.Meta.GetOrDefault(TakeMetaKeys.Label, string.Empty),
                 IsSelfTest = selfTest,
+                IsPractice = practice,
                 FrameCount = frames.RowCount,
                 FolderBytes = folderBytes,
             };
@@ -203,6 +210,7 @@ namespace FestivalSIM.Recording.Core
                 TakeName,
                 Label,
                 Flag(IsSelfTest),
+                Flag(IsPractice),
                 Number(DurationSeconds, "0.###"),
                 FrameCount.ToString(CultureInfo.InvariantCulture),
                 RepetitionCount.ToString(CultureInfo.InvariantCulture),

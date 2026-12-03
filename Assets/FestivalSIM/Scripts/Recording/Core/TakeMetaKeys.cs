@@ -15,6 +15,7 @@ namespace FestivalSIM.Recording.Core
         public const string Duration = "duration";
         public const string Repetitions = "repetitions";
         public const string SelfTest = "self_test";
+        public const string Practice = "practice";
         public const string BuildInfo = "build_info";
         public const string ApplicationVersion = "app.unity_version";
 

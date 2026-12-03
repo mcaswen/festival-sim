@@ -151,6 +151,12 @@ namespace FestivalSIM.Build.EditorTools
             {
                 File.WriteAllText(Path.Combine(outputDirectory, file.Key), file.Value, new UTF8Encoding(false));
             }
+
+            string buildsDirectory = Path.GetDirectoryName(outputDirectory);
+            foreach (KeyValuePair<string, string> file in profile.SiblingFiles)
+            {
+                File.WriteAllText(Path.Combine(buildsDirectory, file.Key), file.Value, new UTF8Encoding(false));
+            }
         }
 
         static void RunBatch(BuildProfile profile)
