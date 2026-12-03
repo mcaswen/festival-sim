@@ -18,6 +18,7 @@ namespace FestivalSIM.Tests.EditMode
             Assert.That(command.Kind, Is.EqualTo(RecorderCommandKind.Rejected));
             Assert.That(session.Status.State, Is.EqualTo(RecorderState.Idle));
             StringAssert.Contains("头显", session.Status.Notice);
+            Assert.That(session.Status.NoticeNeedsAttention, Is.True);
         }
 
         [Test]
@@ -28,6 +29,7 @@ namespace FestivalSIM.Tests.EditMode
             RecorderCommand command = session.PressRecord(1, Clock, true);
 
             Assert.That(command.Kind, Is.EqualTo(RecorderCommandKind.StartTake));
+            Assert.That(session.Status.NoticeNeedsAttention, Is.False);
         }
 
         [Test]
@@ -134,6 +136,7 @@ namespace FestivalSIM.Tests.EditMode
 
             Assert.That(command.Kind, Is.EqualTo(RecorderCommandKind.StopTake));
             Assert.That(command.StopReason, Is.EqualTo(StopReason.MaxDuration));
+            Assert.That(session.Status.NoticeNeedsAttention, Is.True);
             Assert.That(session.Status.State, Is.EqualTo(RecorderState.Idle));
             Assert.That(session.Tick(10 + 400).Kind, Is.EqualTo(RecorderCommandKind.None));
         }

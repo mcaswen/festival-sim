@@ -14,6 +14,7 @@ namespace FestivalSIM.Recording.Core
             int repetitionCount,
             int completedTakes,
             string notice,
+            bool noticeNeedsAttention,
             double maxDurationSeconds,
             int version)
         {
@@ -24,6 +25,7 @@ namespace FestivalSIM.Recording.Core
             RepetitionCount = repetitionCount;
             CompletedTakes = completedTakes;
             Notice = notice;
+            NoticeNeedsAttention = noticeNeedsAttention;
             MaxDurationSeconds = maxDurationSeconds;
             Version = version;
         }
@@ -47,6 +49,11 @@ namespace FestivalSIM.Recording.Core
         /// 给操作员看的最近一条提示（中文），例如为什么没能开始
         /// </summary>
         public string Notice { get; }
+
+        /// <summary>
+        /// 这条提示要操作员留意（被拒绝、自动结束）；普通的确认（开始、选了标签、标记）为 false
+        /// </summary>
+        public bool NoticeNeedsAttention { get; }
 
         public double MaxDurationSeconds { get; }
 

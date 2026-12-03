@@ -39,6 +39,7 @@ namespace FestivalSIM.Recording
         string _notice = string.Empty;
         string _devices = string.Empty;
         string _names = string.Empty;
+        string _location = string.Empty;
         string _labels;
         string _headsetLine = string.Empty;
         bool _focusWarning;
@@ -73,9 +74,10 @@ namespace FestivalSIM.Recording
                 return;
             }
 
+            // 只有要留意的提示（被拒绝、自动结束）才显示，普通确认和顶部那一行重复
             if (statusChanged)
             {
-                _recentNotice = status.Notice ?? string.Empty;
+                _recentNotice = status.NoticeNeedsAttention ? status.Notice ?? string.Empty : string.Empty;
                 _noticeUntil = now + NoticeSeconds;
             }
 
@@ -112,13 +114,17 @@ namespace FestivalSIM.Recording
             }
 
             // 顶部：在不在录、上一段检查
-            float topHeight = 2 * Padding + LineHeight(_bigStyle) + LineHeight(_normalStyle) + LineHeight(_smallStyle);
+            float topHeight = 2 * Padding + LineHeight(_bigStyle) + LineHeight(_normalStyle) + (_details.Length > 0 ? LineHeight(_smallStyle) : 0);
             Rect top = new Rect(Margin, y, width, topHeight);
             GUI.Box(top, GUIContent.none, _panelStyle);
             float lineY = top.y + Padding;
             lineY = DrawLine(top, lineY, _header, _bigStyle);
             lineY = DrawLine(top, lineY, _check, _normalStyle);
-            DrawLine(top, lineY, _details, _smallStyle);
+            if (_details.Length > 0)
+            {
+                DrawLine(top, lineY, _details, _smallStyle);
+            }
+
             y += topHeight + 8;
 
             if (_notice.Length > 0)
@@ -129,12 +135,13 @@ namespace FestivalSIM.Recording
             }
 
             // 底部：设备状态和按键说明
-            float bottomHeight = 2 * Padding + LineHeight(_normalStyle) + 3 * LineHeight(_smallStyle);
+            float bottomHeight = 2 * Padding + LineHeight(_normalStyle) + 4 * LineHeight(_smallStyle);
             Rect bottom = new Rect(Margin, Screen.height - Margin - bottomHeight, width, bottomHeight);
             GUI.Box(bottom, GUIContent.none, _panelStyle);
             lineY = bottom.y + Padding;
             lineY = DrawLine(bottom, lineY, _devices, _normalStyle);
             lineY = DrawLine(bottom, lineY, _names, _smallStyle);
+            lineY = DrawLine(bottom, lineY, _location, _smallStyle);
             lineY = DrawLine(bottom, lineY, _labels, _smallStyle);
             DrawLine(bottom, lineY, KeysLine, _smallStyle);
         }
@@ -145,6 +152,7 @@ namespace FestivalSIM.Recording
             BuildCheck();
             _devices = BuildDevices();
             _names = BuildNames();
+            _location = BuildLocation();
             _notice = BuildNotice(now);
             if (_labels == null)
             {
@@ -244,7 +252,13 @@ namespace FestivalSIM.Recording
             _builder.Clear();
             _builder.Append("麦克风：").Append(_recorder.MicrophoneCapture.Status);
             _builder.Append("　　摄像头：").Append(_recorder.HeadsetCamera.Status);
-            _builder.Append("　　保存到：");
+            return Color(Grey, _builder.ToString());
+        }
+
+        string BuildLocation()
+        {
+            _builder.Clear();
+            _builder.Append("保存到：");
             if (_recorder.RecordingsSource == "程序旁边")
             {
                 _builder.Append("程序旁边的 Recordings 文件夹");

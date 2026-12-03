@@ -24,6 +24,7 @@ namespace FestivalSIM.Recording.Core
         int _repetitionCount;
         int _completedTakes;
         string _notice;
+        bool _noticeNeedsAttention;
         int _version;
 
         /// <param name="requireDevices">为 true 时，头显在才能开始；手柄不要求（空手录制）；自检时为 false</param>
@@ -51,6 +52,7 @@ namespace FestivalSIM.Recording.Core
             _repetitionCount,
             _completedTakes,
             _notice,
+            _noticeNeedsAttention,
             _maxDurationSeconds,
             _version);
 
@@ -214,7 +216,9 @@ namespace FestivalSIM.Recording.Core
             int repetitions = _repetitionCount;
             _state = RecorderState.Idle;
             _completedTakes++;
-            Changed(DescribeStop(reason) + "：" + _takeName);
+            // 手动停止和自检结束是预期的，其余（到时长上限、手柄配置变了、退出）要操作员留意
+            bool attention = reason != StopReason.Manual && reason != StopReason.SelfTest;
+            Changed(DescribeStop(reason) + "：" + _takeName, attention);
             return new RecorderCommand(RecorderCommandKind.StopTake, reason, _takeName, _label, repetitions, now);
         }
 
@@ -237,13 +241,14 @@ namespace FestivalSIM.Recording.Core
 
         RecorderCommand Reject(string notice)
         {
-            Changed(notice);
+            Changed(notice, true);
             return new RecorderCommand(RecorderCommandKind.Rejected, StopReason.Manual, null, _label, 0, 0);
         }
 
-        void Changed(string notice)
+        void Changed(string notice, bool needsAttention = false)
         {
             _notice = notice;
+            _noticeNeedsAttention = needsAttention;
             _version++;
         }
 
