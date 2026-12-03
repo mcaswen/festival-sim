@@ -23,6 +23,8 @@
 | `prepare_work.ps1` | 建两份工作副本：克隆、检出钉住的提交、打补丁、编译两个 CUDA 扩展 |
 | `smoke_test.py` | 冒烟测试：环境、两个扩展的前向和反向、两份工作副本里的脚本能导入 |
 | `fetch_data.py` | 下载并整理 LLFF flower 和 Ref-NPR 的参考图，检查两边都读得出，写数据清单；`--verify` 按清单重算哈希 |
+| `run_flower.ps1` | 跑 flower 流程的一步（现在有 `3dgs`），每步按退出码、产物和日志里的结束标记判断成败 |
+| `check_flower.py` | 由 `run_flower.ps1` 调用，检查每一步的产物：训练日志的结束标记和 PSNR、ReGS 能否读入检查点 |
 | `patches/` | 对第三方代码的全部改动，按仓库分目录 |
 
 ## 怎么跑
@@ -43,6 +45,11 @@
    - 已整理过要重建，加 `--force`。
    - 想用自己下载的 LLFF 压缩包（比如官方的 `nerf_llff_data.zip`），加 `--llff-zip <路径>`。
    - 之后随时可以 `fetch_data.py --verify` 核对数据没被改过，最后一行是 `VERIFY_DATA_OK`。
+
+5. 3DGS 训练：`powershell -ExecutionPolicy Bypass -File run_flower.ps1 -Step 3dgs`。在 5090 上要十几分钟以上，会占满显卡。最后一行是 `RUN_FLOWER_3DGS_DONE`。
+   - 输出在数据目录的 `output\3dgs\flower\`，完整日志在 `logs\run_flower-3dgs-flower.log`。
+   - 想先试一下，加 `-Iterations 1000 -RunName flower-trial`，一两分钟，输出放在别的目录。
+   - 输出已存在要重跑，加 `-Force`。
 
 Python 脚本从 `scene_env.ps1` 设的环境变量 `SCENE_DATA_ROOT` 取数据目录，所以要在加载过它的 PowerShell 里运行；也可以用 `--data-root` 直接给。
 

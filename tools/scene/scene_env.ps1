@@ -117,17 +117,29 @@ function Invoke-SceneStep {
 function Invoke-Native {
     # PowerShell 5.1 在输出被重定向时会把原生命令的 stderr 包成错误记录，Stop 下会中断
     # 这里临时改为 Continue，把输出原样打到控制台，按退出码判断成败
+    # 给了 LogPath 时输出同时写进这个文件（UTF-8，覆盖），调用方再从里面找结束标记
     param(
         [Parameter(Mandatory)][string]$FilePath,
-        [string[]]$ArgumentList = @()
+        [string[]]$ArgumentList = @(),
+        [string]$LogPath
     )
     $saved = $ErrorActionPreference
     $ErrorActionPreference = 'Continue'
+    $writer = $null
+    if ($LogPath) {
+        $writer = New-Object IO.StreamWriter($LogPath, $false, (New-Object Text.UTF8Encoding $false))
+        $writer.AutoFlush = $true
+    }
     try {
-        & $FilePath @ArgumentList 2>&1 | ForEach-Object { "$_" } | Out-Host
+        & $FilePath @ArgumentList 2>&1 | ForEach-Object {
+            $line = "$_"
+            if ($writer) { $writer.WriteLine($line) }
+            $line
+        } | Out-Host
         $code = $LASTEXITCODE
     }
     finally {
+        if ($writer) { $writer.Dispose() }
         $ErrorActionPreference = $saved
     }
     if ($code -ne 0) {
