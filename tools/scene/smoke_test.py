@@ -1,7 +1,7 @@
 """scene 模块的冒烟测试：regs 环境、两个 CUDA 扩展和两份工作副本能不能用
 
-用法：python smoke_test.py [--only env|ext|imports] [--work-dir D:\\...\\regs\\work]
-全部检查通过时最后一行打印 SMOKE_TEST_OK；任何一项失败都以非零退出码结束。
+用法：先在 PowerShell 里加载 scene_env.ps1，再 python smoke_test.py [--only env|ext|imports] [--work-dir <工作副本目录>]
+--work-dir 默认是环境变量 SCENE_DATA_ROOT 下的 work。全部检查通过时最后一行打印 SMOKE_TEST_OK；任何一项失败都以非零退出码结束。
 光栅器里曾有调试用的 exit()，会让进程以退出码 0 提前结束，所以调用方要同时看哨兵行。
 """
 
@@ -14,7 +14,6 @@ import time
 import traceback
 
 SENTINEL = 'SMOKE_TEST_OK'
-DEFAULT_WORK_DIR = r'D:\Projects\Unity\FestivalSIM-Data\regs\work'
 
 
 def check_env():
@@ -119,6 +118,8 @@ def check_rasterizer():
 
 def check_imports(work_dir):
     # 在工作副本目录里导入训练和渲染脚本，确认依赖齐全；子进程隔开，互不影响
+    if not work_dir:
+        raise RuntimeError('没有工作副本目录：先加载 scene_env.ps1（设 SCENE_DATA_ROOT），或给 --work-dir')
     targets = (('ReGS', 'import train_ref, render'), ('gaussian-splatting', 'import train, render'))
     for name, code in targets:
         repo = os.path.join(work_dir, name)
@@ -133,7 +134,9 @@ def check_imports(work_dir):
 def main():
     parser = argparse.ArgumentParser(description='scene 模块的冒烟测试')
     parser.add_argument('--only', choices=('env', 'ext', 'imports'), help='只跑一组检查')
-    parser.add_argument('--work-dir', default=DEFAULT_WORK_DIR, help='两份工作副本所在的目录')
+    data_root = os.environ.get('SCENE_DATA_ROOT')
+    default_work_dir = os.path.join(data_root, 'work') if data_root else None
+    parser.add_argument('--work-dir', default=default_work_dir, help='两份工作副本所在的目录')
     args = parser.parse_args()
 
     groups = {

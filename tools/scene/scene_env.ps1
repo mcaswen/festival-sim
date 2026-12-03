@@ -37,6 +37,8 @@ $SceneRepos = [ordered]@{
 # 工作副本里由脚本做的提交用固定身份，不依赖机器上的 Git 配置；提交者不影响源码树哈希
 $SceneGitIdentity = @('-c', 'user.name=FestivalSIM prepare_work', '-c', 'user.email=prepare_work@localhost')
 
+# Python 脚本从这个变量取数据目录，路径只写在这一处
+$env:SCENE_DATA_ROOT = $SceneDataRoot
 $env:TORCH_CUDA_ARCH_LIST = '12.0'
 $env:TORCH_HOME = Join-Path $SceneCacheDir 'torch'
 $env:DISTUTILS_USE_SDK = '1'

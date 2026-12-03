@@ -22,6 +22,7 @@
 | `setup_env.ps1` | 建 conda 环境 `regs`，装包，核对 PyTorch 能用 GPU |
 | `prepare_work.ps1` | 建两份工作副本：克隆、检出钉住的提交、打补丁、编译两个 CUDA 扩展 |
 | `smoke_test.py` | 冒烟测试：环境、两个扩展的前向和反向、两份工作副本里的脚本能导入 |
+| `fetch_data.py` | 下载并整理 LLFF flower 和 Ref-NPR 的参考图，检查两边都读得出，写数据清单；`--verify` 按清单重算哈希 |
 | `patches/` | 对第三方代码的全部改动，按仓库分目录 |
 
 ## 怎么跑
@@ -36,7 +37,14 @@
    - 工作副本已存在时加 `-Force` 删掉重建。
    - 最后一行是 `PREPARE_WORK_DONE`。
 
-3. 冒烟测试：`D:\DevEnvs\Conda\envs\regs\python.exe smoke_test.py`。最后一行是 `SMOKE_TEST_OK` 才算通过。
+3. 冒烟测试：先 `. .\scene_env.ps1`，再 `& $ScenePython smoke_test.py`。最后一行是 `SMOKE_TEST_OK` 才算通过。
+
+4. 数据：同样先加载 `scene_env.ps1`，再 `& $ScenePython fetch_data.py`。最后一行是 `FETCH_DATA_DONE`。
+   - 已整理过要重建，加 `--force`。
+   - 想用自己下载的 LLFF 压缩包（比如官方的 `nerf_llff_data.zip`），加 `--llff-zip <路径>`。
+   - 之后随时可以 `fetch_data.py --verify` 核对数据没被改过，最后一行是 `VERIFY_DATA_OK`。
+
+Python 脚本从 `scene_env.ps1` 设的环境变量 `SCENE_DATA_ROOT` 取数据目录，所以要在加载过它的 PowerShell 里运行；也可以用 `--data-root` 直接给。
 
 每一步除了看退出码，还要看最后那一行：ReGS 带的光栅器原来有调试用的 `exit()`，会让进程以退出码 0 提前结束。
 
@@ -64,6 +72,18 @@
 
 补丁在别处的临时克隆里改好、提交，用 `git format-patch --zero-commit --no-signature` 导出到这里。不改算法和默认超参数。
 
+## 数据
+
+`fetch_data.py` 把数据放在数据目录的 `data\` 下：
+
+- `flower_llff\`：LLFF 的 flower 场景，34 张原图（`images\`）、COLMAP 结果（`sparse\0\`，另加预先生成的 `points3D.ply`）、`poses_bounds.npy`、许可文件。来源是 nerfbaselines 在 Hugging Face 上按场景打的包，地址、提交号和哈希写在脚本里；NeRF 官方 Google Drive 上的压缩包匿名下载要登录。
+
+- `ref_case\flower_blue\`：Ref-NPR 给 flower 做的蓝色风格参考图 `style_blue_flower.png`（实际是 1008×756 的 JPEG）和 `data_config.json`（参考视角是螺旋路径上的第 112 帧）。
+
+- `manifest.json`：数据清单，记来源、许可、两边读取检查的结果和每个文件的哈希。
+
+下载的压缩包留在 `cache\downloads\`，重跑不用再下。
+
 ## 日志
 
 - `logs\scene-steps.log`：每步一行，依次是时间、脚本、步骤、`ok` 或 `FAIL`、用时、说明，用 Tab 分隔。
@@ -73,5 +93,9 @@
 - 命令的完整输出打在控制台；要留存时自己重定向到文件。
 
 ## 许可
+
+- LLFF 数据：CC BY 3.0 Unported，许可文件随数据在 `flower_llff\license_CC_BY.txt`。
+
+- Ref-NPR 的参考图：随 Ref-NPR（dvlab-research/Ref-NPR）发布，仓库许可是 Apache-2.0，参考图没有单独的许可说明。
 
 - 原版 3DGS（graphdeco-inria/gaussian-splatting）、ReGS（HarukiYqM/Reference-based-Scene-Stylization）和它们带的光栅器、`simple-knn` 都用 Inria 的 Gaussian-Splatting License，只允许非商业的研究和评估用途。`patches/` 是对它们的修改，受同样的约束。
