@@ -62,6 +62,14 @@ $env:Path = @(
     $env:Path
 ) -join ';'
 
+# 环境里 conda-forge 的 openssl 在激活时设这两个变量指向它自带的证书，不激活就照它设
+if (-not $env:SSL_CERT_FILE) {
+    $env:SSL_CERT_FILE = Join-Path $SceneEnvPrefix 'Library\ssl\cacert.pem'
+}
+if (-not $env:SSL_CERT_DIR) {
+    $env:SSL_CERT_DIR = Join-Path $SceneEnvPrefix 'Library\ssl\certs'
+}
+
 function Initialize-SceneDirs {
     foreach ($dir in @($SceneDataRoot, $SceneWorkDir, $SceneLogsDir, $SceneCacheDir)) {
         if (-not (Test-Path -LiteralPath $dir)) {
