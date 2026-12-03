@@ -44,6 +44,15 @@ $env:PYTHONUTF8 = '1'
 $env:CUDA_HOME = $SceneCudaPath
 $env:CUDA_PATH = $SceneCudaPath
 
+# PYTHONUTF8 让 Python 以 UTF-8 输出；控制台按 UTF-8 解码，中文才不乱码
+# 没有控制台的进程设不了，跳过即可，不影响运行
+try {
+    [Console]::OutputEncoding = New-Object Text.UTF8Encoding $false
+    $OutputEncoding = New-Object Text.UTF8Encoding $false
+}
+catch {
+}
+
 # 直接调用环境里的 python.exe 而不激活 conda 环境，所以把环境的几个目录放到 PATH 前面
 $env:Path = @(
     $SceneEnvPrefix,
