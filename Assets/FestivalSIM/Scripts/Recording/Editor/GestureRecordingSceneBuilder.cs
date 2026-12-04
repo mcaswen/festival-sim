@@ -31,6 +31,8 @@ namespace FestivalSIM.Recording.EditorTools
         static readonly Vector2 HeadsetHintSize = new Vector2(1200f, 120f);
         const float HeadsetHintScale = 0.0005f;
         const int HeadsetHintFontSize = 48;
+        const int HeadsetHintPadding = 24;
+        static readonly Color HeadsetHintBackground = new Color(0f, 0f, 0f, 0.6f);
         const string BuiltinFontName = "LegacyRuntime.ttf";
 
         /// <summary>
@@ -133,13 +135,26 @@ namespace FestivalSIM.Recording.EditorTools
             canvasTransform.sizeDelta = HeadsetHintSize;
             canvasObject.GetComponent<Canvas>().renderMode = RenderMode.WorldSpace;
 
+            // 文字下面垫一块随文字长短伸缩的深色半透明底：Gamma 色彩空间下地面很亮，黄字直接落在地面上看不清
+            GameObject backgroundObject = new GameObject("Background", typeof(RectTransform));
+            RectTransform backgroundTransform = backgroundObject.GetComponent<RectTransform>();
+            backgroundTransform.SetParent(canvasTransform, false);
+            Image background = backgroundObject.AddComponent<Image>();
+            background.color = HeadsetHintBackground;
+            background.raycastTarget = false;
+            HorizontalLayoutGroup layout = backgroundObject.AddComponent<HorizontalLayoutGroup>();
+            layout.padding = new RectOffset(HeadsetHintPadding, HeadsetHintPadding, HeadsetHintPadding / 3, HeadsetHintPadding / 3);
+            layout.childAlignment = TextAnchor.MiddleCenter;
+            layout.childControlWidth = true;
+            layout.childControlHeight = true;
+            layout.childForceExpandWidth = false;
+            layout.childForceExpandHeight = false;
+            ContentSizeFitter fitter = backgroundObject.AddComponent<ContentSizeFitter>();
+            fitter.horizontalFit = ContentSizeFitter.FitMode.PreferredSize;
+            fitter.verticalFit = ContentSizeFitter.FitMode.PreferredSize;
+
             GameObject textObject = new GameObject("Text", typeof(RectTransform));
-            RectTransform textTransform = textObject.GetComponent<RectTransform>();
-            textTransform.SetParent(canvasTransform, false);
-            textTransform.anchorMin = Vector2.zero;
-            textTransform.anchorMax = Vector2.one;
-            textTransform.offsetMin = Vector2.zero;
-            textTransform.offsetMax = Vector2.zero;
+            textObject.GetComponent<RectTransform>().SetParent(backgroundTransform, false);
             Text text = textObject.AddComponent<Text>();
             text.font = Resources.GetBuiltinResource<Font>(BuiltinFontName);
             text.fontSize = HeadsetHintFontSize;
