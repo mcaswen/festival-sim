@@ -11,6 +11,7 @@
 
 # IDE 与生成的工程文件
 .vs/
+.vscode/
 .idea/
 .gradle/
 .consulo/
