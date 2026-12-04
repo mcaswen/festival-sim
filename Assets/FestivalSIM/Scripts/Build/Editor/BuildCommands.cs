@@ -10,7 +10,7 @@ using UnityEngine;
 namespace FestivalSIM.Build.EditorTools
 {
     /// <summary>
-    /// 打包的批处理入口：检查 OpenXR 设置，按打包配置打 Windows 64 位包，写附带文件
+    /// 打包的批处理入口：检查 OpenXR 和渲染设置，按打包配置打 Windows 64 位包，写手册和附带文件
     /// 产物在项目根的 Builds/&lt;构建名&gt;/，可执行文件统一叫 FestivalSIM.exe
     /// </summary>
     public static class BuildCommands
@@ -18,7 +18,6 @@ namespace FestivalSIM.Build.EditorTools
         const string ExecutableName = "FestivalSIM.exe";
         const string BuildInfoFileName = "build_info.txt";
         const string HandbookFileName = "HANDBOOK.txt";
-        const string HandbookSourcePath = "docs/manuals/vr_test_handbook.md";
         const string DebugDirectorySuffix = "-debug";
 
         /// <summary>
@@ -38,7 +37,15 @@ namespace FestivalSIM.Build.EditorTools
         }
 
         /// <summary>
-        /// 按打包配置打包；OpenXR 设置不对、打包失败或附带文件写不出时返回 false，原因写进日志
+        /// 批处理入口：-executeMethod FestivalSIM.Build.EditorTools.BuildCommands.BuildSplatViewer
+        /// </summary>
+        public static void BuildSplatViewer()
+        {
+            RunBatch(BuildProfile.SplatViewer);
+        }
+
+        /// <summary>
+        /// 按打包配置打包；场景或手册不在、OpenXR 或渲染设置不对、打包失败时返回 false，原因写进日志
         /// </summary>
         public static bool Build(BuildProfile profile)
         {
@@ -49,6 +56,13 @@ namespace FestivalSIM.Build.EditorTools
                     Debug.LogError("[BuildCommands] 找不到场景 " + scene + "；由工具生成的场景要先运行生成工具");
                     return false;
                 }
+            }
+
+            string projectRoot = Directory.GetParent(Application.dataPath).FullName;
+            if (!File.Exists(Path.Combine(projectRoot, profile.HandbookPath)))
+            {
+                Debug.LogError("[BuildCommands] 找不到手册 " + profile.HandbookPath);
+                return false;
             }
 
             if (!OpenXRSetup.IsViveProfileEnabled())
@@ -73,7 +87,26 @@ namespace FestivalSIM.Build.EditorTools
                 return false;
             }
 
-            string projectRoot = Directory.GetParent(Application.dataPath).FullName;
+            // 3DGS 插件按一遍画两只眼接入；换成左右眼各画一遍，所有内容的绘制提交会多一倍
+            if (!OpenXRSetup.IsStandaloneSinglePassInstanced())
+            {
+                Debug.LogError("[BuildCommands] Windows 平台的 OpenXR 渲染方式不是 Single Pass Instanced");
+                return false;
+            }
+
+            // 渲染设置缺了任何一项，3DGS 插件都画不出高斯，而且不报错
+            List<string> renderingProblems = RenderingSetup.Check();
+            if (renderingProblems.Count > 0)
+            {
+                foreach (string problem in renderingProblems)
+                {
+                    Debug.LogError("[BuildCommands] " + problem);
+                }
+
+                Debug.LogError("[BuildCommands] 渲染设置不合格，先运行 RenderingSetup.ApplyBatch");
+                return false;
+            }
+
             string outputDirectory = Path.Combine(projectRoot, "Builds", profile.Name);
             string debugDirectory = outputDirectory + DebugDirectorySuffix;
 
@@ -121,7 +154,7 @@ namespace FestivalSIM.Build.EditorTools
 
             MoveDebugFolders(outputDirectory, debugDirectory);
             WriteBuildInfo(outputDirectory, profile, projectRoot);
-            CopyHandbook(outputDirectory, projectRoot);
+            CopyHandbook(outputDirectory, projectRoot, profile.HandbookPath);
             WriteExtraFiles(outputDirectory, profile);
             return true;
         }
@@ -230,12 +263,12 @@ namespace FestivalSIM.Build.EditorTools
         }
 
         // 手册原文是 Markdown；加 BOM 后记事本能按 UTF-8 正确显示中文
-        static void CopyHandbook(string outputDirectory, string projectRoot)
+        static void CopyHandbook(string outputDirectory, string projectRoot, string handbookPath)
         {
-            string source = Path.Combine(projectRoot, HandbookSourcePath);
+            string source = Path.Combine(projectRoot, handbookPath);
             if (!File.Exists(source))
             {
-                throw new FileNotFoundException("找不到测试手册", source);
+                throw new FileNotFoundException("找不到手册", source);
             }
 
             string handbook = File.ReadAllText(source, Encoding.UTF8);
